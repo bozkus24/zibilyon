@@ -1,7 +1,9 @@
 // Zibilyon sunucu motoru. Tüm cevap verisi bu modülde kalır; istemciye yalnız
 // dönen görünüm (view) gider. Bitmemiş ya da henüz açılmamış soruların cevapları
 // ve gelecek soruların metinleri ASLA görünüme girmez.
-import {eslestir, normalize} from './eslestir.mjs';
+import {eslestir, normalize, katla, bosluksuz} from './eslestir.mjs';
+// Birebir: yalnız büyük/küçük harf, Türkçe karakter (ç->c …) ve boşluk farkı. Kısaltma, ek, takma ad, yazım hatası birebir değildir.
+const birebir = (a, b) => bosluksuz(katla(normalize(a))) === bosluksuz(katla(normalize(b)));
 
 export const SORU_SAYISI = 7;
 export const SORU_BASI_DENEME = 12;
@@ -52,9 +54,10 @@ export function play(session, data) {
     const r = eslestir(m.t, soru.eslesme, d.onceki);
     if (r.tur === 'bos') hata();
     const n = normalize(m.t);
-    // Yazım hatası düzeltmesi (adım d) kendiliğinden kabul edilmez: önce "bunu mu demek istedin?" önerisi gider.
-    // Oyuncu öneriyi gönderirse birebir eşleşir; kendi yazımında ısrar edip aynısını yeniden gönderirse kabul edilir.
-    if (r.tur === 'kabul' && r.adim === 'd') {
+    // Yazılan cevabın kendisiyle birebir aynı değilse (kısaltma, ek, takma ad, yazım hatası) kendiliğinden kabul edilmez:
+    // önce "bunu mu demek istedin?" önerisi gider ve öneri kutuya gelir. Oyuncu öneriyi gönderirse birebir eşleşir;
+    // kendi yazımında ısrar edip aynısını yeniden gönderirse kabul edilir.
+    if (r.tur === 'kabul' && !birebir(m.t, soru.cevaplar[r.i].ad)) {
       const onceki = d.denemeler[d.denemeler.length - 1];
       if (!(onceki && onceki.tur === 'oneri' && normalize(onceki.t) === n)) {
         const ad = soru.cevaplar[r.i].ad;

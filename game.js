@@ -10,6 +10,7 @@
   // Bilinmeyen (eski şemalı) katman adı gelirse arayüz çökmesin: bir basamak kaydırılarak okunur
   for (const [eski, yeni] of [['toprak', 'komur']]) Object.defineProperty(KAT, eski, {value: KAT[yeni], enumerable: false});
   const PUAN = {komur: 10, demir: 15, gumus: 30, altin: 60, elmas: 85}, CEVHER_PUAN = 100;   // sunucuyla aynı (Krillion ölçeği)
+  const ZUMRUT_KARAKTER = '◆';   // paylaşım metninde zümrüt: emoji değil, her yazı tipinde düz görünen karakter
   const EMOJI = {komur: '⬛', demir: '🔩', gumus: '🥈', altin: '🟨', elmas: '💎'};   // yalnız paylaşım metni (düz yazı)
   const ADRES = 'trpuzzle-zibilyon.netlify.app';   // paylaşım metnindeki adres (alan adı değişirse yalnız burası)
   const API = window.ZibilyonApi;
@@ -27,10 +28,13 @@
   const pref = {getItem(k) { try { return localStorage.getItem(k); } catch { return null; } }, setItem(k, v) { try { localStorage.setItem(k, v); } catch { /* yok say */ } }};
   function ayarlar() { try { return G.object(JSON.parse(pref.getItem('zibilyon.ayarlar'))); } catch { return {}; } }
   function ayarYaz(p) { pref.setItem('zibilyon.ayarlar', JSON.stringify({...ayarlar(), ...p})); }
-  function tema() { return ayarlar().tema || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'); }
+  function tema() { return 'dark'; }   // yalnız gece madeni (gündüz teması kaldırıldı)
   function temaUygula() {
-    document.documentElement.dataset.theme = tema() === 'light' ? 'light' : 'dark';
-    S.temaDegisti(); sahne && sahne.yeniden(); fitil && fitil.ciz(); ikonlar();
+    // Tema gerçekten değiştiyse dünya yeniden üretilir; açılışta (tema zaten gece) üretilmez: eşzamanlı tam üretim yavaş telefonda açılışı kilitler
+    const t = tema() === 'light' ? 'light' : 'dark', degisti = document.documentElement.dataset.theme !== t;
+    document.documentElement.dataset.theme = t;
+    if (degisti) { S.temaDegisti(); sahne && sahne.yeniden(); }
+    fitil && fitil.ciz(); ikonlar();
   }
 
   // ── Sesler: hepsi Web Audio ile kodda üretilir (dosya yok, dış istek yok). Ayarlardan kapatılabilir. ──
@@ -85,7 +89,7 @@
     // Katman notaları (C majör pentatonik, nadirleştikçe yükselir ve uzar)
     const DIZI = {komur: [523], demir: [659, 523, 784], gumus: [523, 659], altin: [523, 659, 784], elmas: [523, 659, 784, 1047]};
     return {
-      uyandir() { if (!acik() || !hazirla()) return; if (ctx.state === 'suspended') ctx.resume(); },
+      uyandir() { if (!acik() || !hazirla()) return; if (ctx.state !== 'running') ctx.resume().catch(() => {}); },   // iOS: arka plandan dönünce 'interrupted' olabilir
       /** Cevap gönderilince: yumuşak "pop" */
       tik() { ton(520, .09, {ses: .2, bitis: 880}); patirti(.03, {frek: 3000, q: 1, ses: .05}); },
       /** Yanlış: kısa, boğuk iki notalık "bonk" (azarlamaz) */
@@ -203,23 +207,49 @@
     }
     boyut() {
       // Tam sayı ölçek: telefonda ~3, masaüstünde ~5; dünya ekran genişliğinde yeniden üretilir
-      this.olcek = Math.max(2, Math.floor(Math.min(innerWidth / 110, innerHeight / 150)));
+      // Android'de klavye açılınca pencere boyu kısalır; ölçek o yüzden değişmesin (dünya baştan üretilir, sahne zıplar).
+      // Aynı genişlikte görülen en büyük boy kullanılır; döndürmede (genişlik değişince) sıfırlanır.
+      if (innerWidth !== this.sonGen) { this.sonGen = innerWidth; this.enBoy = innerHeight; } else this.enBoy = Math.max(this.enBoy, innerHeight);
+      this.olcek = Math.max(2, Math.floor(Math.min(innerWidth / 110, this.enBoy / 150)));
       this.sutun = Math.ceil(innerWidth / this.olcek); this.satir = Math.ceil(innerHeight / this.olcek);
       const dw = Math.max(W, this.sutun);
-      if (dw !== this.DW) { this.DW = dw; this.KX = Math.floor((dw - KUYU_W) / 2); this.yeniden(); }
+      if (dw !== this.DW) {
+        this.DW = dw; this.KX = Math.floor((dw - KUYU_W) / 2);
+        if (!this.dunya) {   // ilk açılış: yüzey hemen çizilir, maden bir sonraki karede tamamlanır (boş ekran beklemesi yok)
+          this.yeniden(YUZEY + 260); this.arkadaUret();
+        } else this.yeniden();
+      }
       else if (!this.gok || this.gok.width !== this.sutun || this.gok.height !== this.satir + YUZEY) this.gokYap();
       this.c.width = this.sutun; this.c.height = this.satir;
       this.c.style.width = this.sutun * this.olcek + 'px'; this.c.style.height = this.satir * this.olcek + 'px';
       if (this.cetvelOlcek !== this.olcek) this.cetvelKur();
       this.ciz();
     }
-    yeniden() {
+    /** Dünyayı üretir. H: üretilecek yükseklik (ilk boyamada yalnız yüzey; tam dünya hemen ardından). */
+    /** Dünyayı hemen (eşzamanlı) üretir; arkada süren bir üretim varsa iptal edilir. */
+    yeniden(H = DUNYA_H) { this.arkaIptal(); for (const _ of this.uretim(H)) { /* sonuna kadar */ } }
+    /** Tam dünyayı arkada, ~8 ms'lik dilimlerle üretir: açılışta ana iş parçacığı uzun süre kilitlenmez
+     *  (yavaş telefonda "Başla" dokunuşu gecikmesin). Kamera henüz üretilmemiş derinliğe inerse ciz() tamamlatır. */
+    arkadaUret() {
+      this.arkaIptal();
+      const g = this.arka = this.uretim(DUNYA_H);
+      const adim = () => {
+        if (this.arka !== g) return;
+        const son = performance.now() + 8;
+        while (performance.now() < son) if (g.next().done) { this.arka = null; return; }
+        this.arkaZaman = setTimeout(adim, 0);
+      };
+      this.arkaZaman = setTimeout(adim, 0);
+    }
+    arkaIptal() { clearTimeout(this.arkaZaman); this.arka = null; }
+    tamamla() { const g = this.arka; if (!g) return; this.arkaIptal(); while (!g.next().done) { /* bitir */ } }
+    *uretim(H) {
       // Dünya bir kez önceden çizilir; kamera yalnız bu görüntüden kesit alır. İkinci tuval (parilti)
       // yalnız ışıldayan damarları ve fenerleri tutar, karanlığın üstüne eklenir.
       const DW = this.DW, KX = this.KX, SAG = KX + KUYU_W;
-      const d = document.createElement('canvas'); d.width = DW; d.height = DUNYA_H;
+      const d = document.createElement('canvas'); d.width = DW; d.height = H;
       const x = d.getContext('2d');
-      const pl = document.createElement('canvas'); pl.width = DW; pl.height = DUNYA_H;
+      const pl = document.createElement('canvas'); pl.width = DW; pl.height = H;
       const q = pl.getContext('2d');
       const renk = {}, r = t => renk[t] || (renk[t] = S.renk(t));
       const rgbOnb = {}, RGB = t => rgbOnb[t] || (rgbOnb[t] = rgb(r(t)));
@@ -229,12 +259,12 @@
       const isiklar = [];
 
       // ── Zemin: tek ImageData geçişi (piksel piksel fillRect'ten ~20 kat hızlı) ──
-      const img = x.createImageData(DW, DUNYA_H), v = img.data;
+      const img = x.createImageData(DW, H), v = img.data;
       const koy = (i, y, t) => { const c = RGB(t), o = (y * DW + i) * 4; v[o] = c[0]; v[o + 1] = c[1]; v[o + 2] = c[2]; v[o + 3] = 255; };
       const tortu = Array.from({length: DW}, (_, i) => Math.round(5 * puruz(i, 0, 40)));
       const damarKay = Array.from({length: DW}, (_, i) => Math.round(12 * puruz(i, 3, 52)));
       const cimY = Array.from({length: DW}, (_, i) => YUZEY - 4 + Math.round(2 * puruz(i, 0, 9)));
-      for (let y = 0; y < DUNYA_H; y++) for (let i = 0; i < DW; i++) {
+      for (let y = 0; y < H; y++) { if ((y & 31) === 31) yield; for (let i = 0; i < DW; i++) {
         if (y < YUZEY) { if (y >= cimY[i]) koy(i, y, 'cim'); continue; }   // gök saydam kalır: ayrı gök katmanı arkadan görünür
         const b = bantXY(i, y), ton = TON[b];
         let n = .5 * puruz(i, y, 3.2) + .3 * puruz(i, y, 13) + .2 * puruz(i, y, 70);
@@ -244,10 +274,12 @@
         else if (b === 'demir' && puruz(i, y, 6) > .8) t = hash(i, y) < .5 ? 'demir-2' : 'demir-3';                         // pas lekesi
         else if (b === 'toprak' && derin(y) < 60 && puruz(i, y, 5) > .72) t = 'toprak-1';                                    // nemli üst toprak
         koy(i, y, t);
-      }
+      } }
+      yield;
       x.putImageData(img, 0, 0);
       for (let i = 0; i < DW; i++) if (hash(i, 77) < .35) { x.fillStyle = r('toprak-3'); x.fillRect(i, YUZEY, 1, 1); }
 
+      yield;
       // ── Damarlar: rastgele yürüyüşle çizilen cevher kümeleri; altın/elmas/magma ışıldar ──
       const damar = (tohum, y0, y1, tonlar, isik, yogunluk, adim) => {
         const rnd = rastgele(tohum), adet = Math.max(4, Math.round(DW * (y1 - y0) / yogunluk));
@@ -269,10 +301,11 @@
       damar(31, yb(3600), yb(4800), ['gumus-1', 'gumus-2', 'gumus-3'], 'gumus-3', 2000, 55);
       damar(37, yb(4800), yb(6000), ['altin-1', 'altin-2', 'altin-3'], 'altin-3', 2200, 55);
       damar(53, yb(6000), yb(MAX_DERINLIK), ['elmas-1', 'elmas-2', 'elmas-3'], 'elmas-3', 2200, 55);
-      damar(71, yb(MAX_DERINLIK), DUNYA_H, ['magma-2', 'magma-3'], 'magma-3', 1100, 50);
+      damar(71, yb(MAX_DERINLIK), H, ['magma-2', 'magma-3'], 'magma-3', 1100, 50);
 
+      yield;
       // ── Katman süsleri: kökler, fosiller, çatlaklar, sarkıtlar, sızıntılar, külçeler, kristaller ──
-      for (let y = YUZEY; y < DUNYA_H - 12; y += 4) for (let i = 0; i < DW; i += 4) {
+      for (let y = YUZEY; y < H - 12; y += 4) { if ((y & 255) === 252) yield; for (let i = 0; i < DW; i += 4) {
         if (i > KX - 12 && i < SAG + 12) continue;                     // kuyu çevresi boş kalsın
         const b = bantXY(i, y), h = hash(i + 7, y + 3), m = derin(y);
         if (b === 'toprak') {
@@ -308,8 +341,9 @@
           S.ciz(x, S.KRISTAL, i, y, 'kristal');
           q.fillStyle = r('elmas-3'); q.fillRect(i + 4, y + 5, 1, 1); q.fillRect(i + 2, y + 2, 1, 1); q.fillRect(i + 6, y + 8, 1, 1);
         }
-      }
+      } }
 
+      yield;
       // ── Yan galeriler: kuyudan açılan eski tüneller; ahşap dikmeler, ray, asılı fener ──
       // [derinlik, taraf, eşya, işçi pozu, baret rengi]
       // Her işçinin bir görevi var (boş duran yok): kaz = tünel ucunda kazar; it = vagon iter;
@@ -353,11 +387,11 @@
       }
 
       // ── Kuyu: arka duvar karartılır; kenarlar, merdiven, kirişler, fenerler ve derinlik tabelaları ──
-      const KH = DUNYA_H - YUZEY;
+      const KH = H - YUZEY;
       x.fillStyle = 'rgba(0,0,0,.66)'; x.fillRect(KX, YUZEY, KUYU_W, KH);
       for (let i = KX + 4; i < SAG - 2; i += 6) { x.fillStyle = 'rgba(0,0,0,.28)'; x.fillRect(i, YUZEY, 1, KH); }      // arka duvar tahta derzleri
       for (let i = 0; i < 6; i++) { x.fillStyle = `rgba(0,0,0,${.32 - i * .05})`; x.fillRect(KX + 2 + i, YUZEY, 1, KH); x.fillRect(SAG - 3 - i, YUZEY, 1, KH); }   // kenar gölgesi
-      for (let y = YUZEY; y < DUNYA_H; y += 5) {                                                         // kuyu ağzını saran taş örgü
+      for (let y = YUZEY; y < H; y += 5) {                                                         // kuyu ağzını saran taş örgü
         const kay = (y / 5) & 1;
         for (const [x0, gen] of [[KX - 4, 4], [SAG, 4]]) {
           x.fillStyle = r('kaya-2'); x.fillRect(x0, y, gen, 4);
@@ -370,12 +404,12 @@
       for (const rx of [KX + 12, KX + 38]) {                                                              // asansör kılavuz rayları
         x.fillStyle = r('kaya-1'); x.fillRect(rx, YUZEY, 2, KH);
         x.fillStyle = r('kaya-3'); x.fillRect(rx, YUZEY, 1, KH);
-        for (let y = YUZEY + 6; y < DUNYA_H; y += 22) { x.fillStyle = r('kaya-2'); x.fillRect(rx - 1, y, 4, 2); x.fillStyle = r('kaya-1'); x.fillRect(rx - 1, y + 2, 4, 1); }
+        for (let y = YUZEY + 6; y < H; y += 22) { x.fillStyle = r('kaya-2'); x.fillRect(rx - 1, y, 4, 2); x.fillStyle = r('kaya-1'); x.fillRect(rx - 1, y + 2, 4, 1); }
       }
       x.fillStyle = r('kaya-2'); x.fillRect(SAG - 3, YUZEY, 2, KH);                                     // havalandırma borusu
       x.fillStyle = r('kaya-3'); x.fillRect(SAG - 3, YUZEY, 1, KH);
-      for (let y = YUZEY + 14; y < DUNYA_H; y += 30) { x.fillStyle = r('kaya-1'); x.fillRect(SAG - 4, y, 4, 2); x.fillStyle = r('demir-2'); x.fillRect(SAG - 4, y + 2, 4, 1); }
-      for (let y = YUZEY + 2; y < DUNYA_H - 10; y += 8) S.ciz(x, S.MERDIVEN, KX + 3, y, 'merdiven');
+      for (let y = YUZEY + 14; y < H; y += 30) { x.fillStyle = r('kaya-1'); x.fillRect(SAG - 4, y, 4, 2); x.fillStyle = r('demir-2'); x.fillRect(SAG - 4, y + 2, 4, 1); }
+      for (let y = YUZEY + 2; y < H - 10; y += 8) S.ciz(x, S.MERDIVEN, KX + 3, y, 'merdiven');
       for (let m = 250; m < MAX_DERINLIK; m += 250) {
         const y = yDunya(m);
         x.fillStyle = r('ahsap-2'); x.fillRect(KX + 1, y, KUYU_W - 2, 2);
@@ -427,7 +461,7 @@
 
       // ── Zibilyon çekirdeği: en dipte magma odası ──
       const cy = yDunya(MAX_DERINLIK) + 30, cx = KX + KUYU_W / 2;
-      for (let y = cy - 12; y < DUNYA_H; y++) for (let i = KX + 2; i < SAG - 2; i++) {
+      for (let y = cy - 12; y < H; y++) for (let i = KX + 2; i < SAG - 2; i++) {
         const dx = (i - cx) / 20, dy = (y - (cy + 8)) / 13;
         if (dx * dx + dy * dy >= 1) continue;
         const n = puruz(i, y, 4);
@@ -633,25 +667,28 @@
       }).join('');
     }
     /** Arayüz katmanları arasında kalan boşluk (tuval satırı cinsinden). */
-    bosluk() {
-      const ust = this.giris ? document.querySelector('.acilis-ust') : null, alt = document.querySelector(this.giris ? '.acilis-alt' : '#oyun');
-      const tam = !this.giris && alt && alt.classList.contains('tam');
+    bosluk(giris = this.giris) {
+      const ust = giris ? document.querySelector('.acilis-ust') : null, alt = document.querySelector(giris ? '.acilis-alt' : '#oyun');
+      const tam = !giris && alt && alt.classList.contains('tam');
       const a = ust ? ust.getBoundingClientRect().bottom : 0, b = !tam && alt && alt.getClientRects().length ? alt.getBoundingClientRect().top : innerHeight;
-      return [a / this.olcek, Math.max(a, b) / this.olcek];
+      const vv = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--vv-y')) || 0;   // klavye kayması (iOS)
+      return [a / this.olcek, Math.max(a, b - vv) / this.olcek];
     }
     ofset() {
-      // Giriş: dünya logonun hemen altında başlar. Oyun: kafes iki arayüz katmanı arasında ortalanır.
-      const [ust, alt] = this.bosluk(), dunyaKafes = this.kafesY(this.kamera);
+      // Giriş: yalnız yüzey ve üstü görünür (çim ekranın altında). Oyun: kafes, üst kenarla oyun paneli arasında ortalanır.
+      // "Başla"da gecis 0 -> 1: kamera girişten oyun konumuna yumuşakça iner.
+      const [ust, alt] = this.bosluk(false), dunyaKafes = this.kafesY(this.kamera);
       const oyunOy = Math.round((ust + alt) / 2 - 16 - dunyaKafes);
-      if (this.giris) { const girisOy = Math.ceil(ust) + 1; return Math.round(girisOy + (oyunOy - girisOy) * this.gecis); }
+      if (this.giris) { const girisOy = this.satir - YUZEY - 3; return Math.round(girisOy + (oyunOy - girisOy) * this.gecis); }
       return oyunOy;
     }
     ciz() {
       if (!this.dunya || !this.sutun) return;
       const x = this.x, sutun = this.sutun, satir = this.satir; x.imageSmoothingEnabled = false;
       const ox = this.ox(), oy = this.ofset() + (this.sars || 0);
+      if (this.arka && satir - oy > this.dunya.height - 8) { this.tamamla(); return; }   // arkadaki üretim bitmeden derine inildi: hemen bitir (sonunda ciz çağrılır)
       this.gokCiz(x, oy);
-      const y0 = Math.max(0, -oy), hy = Math.max(0, Math.min(DUNYA_H - y0, satir - Math.max(0, oy)));
+      const y0 = Math.max(0, -oy), hy = Math.max(0, Math.min(this.dunya.height - y0, satir - Math.max(0, oy)));
       if (hy) x.drawImage(this.dunya, 0, y0, this.DW, hy, ox, Math.max(0, oy), this.DW, hy);
       if (hy && this.hiz > 2) {           // hareket bulanıklığı: dünya hızla yukarı akarken arkasında silik izler
         const adim = Math.max(1, Math.min(6, Math.round(this.hiz * .7))), n = this.hiz > 3.5 ? 3 : 2;
@@ -754,7 +791,7 @@
     /** Girişten oyuna: logo ve panel kaybolurken sahne kayar, Kazım sevinir. */
     async oyunaGec() {
       if (az.matches) { this.giris = false; this.ciz(); return; }
-      this.anim = true; this.durum = 'sevinc'; const t0 = performance.now(), sure = 700;
+      this.anim = true; this.durum = 'sevinc'; const t0 = performance.now(), sure = 1100;
       await new Promise(son => { const adim = t => { const k = Math.min(1, (t - t0) / sure); this.gecis = k * k * (3 - 2 * k); this.kare = Math.floor(k * 6); this.ciz(); k < 1 ? requestAnimationFrame(adim) : son(); }; requestAnimationFrame(adim); });
       this.giris = false; this.gecis = 0; this.anim = false; this.durum = 'bekle'; this.ciz();
     }
@@ -953,7 +990,7 @@
   function soruGoster(q) {
     goster('oyun-ekran');
     $('soru-no').textContent = (q.s + 1) + '/' + SORU + (oturum.view.mode === 'archive' ? ' · Arşiv: ' + tarihYaz(oturum.view.date) : '');
-    ilerleme(oturum.view, $('ilerleme'));
+    ilerleme(oturum.view, $('ilerleme')); ilerleme(oturum.view, $('hud-ilerleme')); $('hud-soru').textContent = 'SORU ' + (q.s + 1) + '/' + SORU;
     $('soru').textContent = q.metin;
     // Yanlış tahminler kutunun altında listelenmez (kullanıcı kararı); geri bildirim satırı yeterli
     const girdi = $('cevap'); girdi.disabled = false; $('kaz').disabled = false;
@@ -987,11 +1024,16 @@
       fitil.ciz();
       const sn = Math.ceil(k);   // son 5 saniye: her yeni saniyede bir geri sayım tıkı
       if (sn <= 5 && sn > 0 && sn !== sonSayim) { sonSayim = sn; Ses.geriSayim(sn); }
-      if (k <= 0) { durdurSure(); Ses.patlama(); pas(s); }
+      if (k <= 0) { durdurSure(); Ses.patlama(); sonYaziSakla(s); pas(s); }
     };
     let sonSayim = Math.ceil(kalan(s)) <= 5 ? Math.ceil(kalan(s)) : null;   // yenilemede o saniyeyi yeniden çalma
     let sonHazir = hazirlikKalan(s) > 0 ? null : 0;
     tik(); sureZaman = setInterval(tik, 250);
+  }
+  /** Süre dolarken kutuda kalan (gönderilmemiş) yazı: sonuç ekranında boş kazının yerine tırnak içinde gösterilir */
+  function sonYaziSakla(s) {
+    const t = ($('cevap').value || '').trim().slice(0, 60); if (!t || !kayit) return;
+    kayit.sonYazi = {...(kayit.sonYazi || {}), [s]: t}; kayitYaz(kayit);
   }
   function durdurSure() { clearInterval(sureZaman); sureZaman = null; $('fitil') && $('fitil').classList.remove('son5', 'hazir'); }
 
@@ -1062,7 +1104,8 @@
   let sonKartSesi = null;
   const SOZ = {komur: 'Herkesin ilk aklına gelen.', demir: 'Zekice sandın; ama herkes de böyle düşündü.', gumus: 'Az kişinin aklına gelir. Sağlam kazı.',
     altin: 'Gerçekten nadir. Güzel çıkardın!', elmas: 'Neredeyse kimsenin aklına gelmez!'};
-  const yildiz = (olcek = 2) => S.svg(S.YILDIZ, olcek, 'yildiz');            // günün cevheri: piksel yıldız (emoji değil)
+  // Zibilyonda bir = zümrüt: metin içi küçük zümrüt simgesi (yıldız ya da "cevher" simgesi kullanılmaz)
+  const yildiz = (olcek = 2) => { const c = cevherTuval('zumrut', olcek * .6); c.classList.add('zumrut-ikon'); return c; };
   const ogeYap = (etiket, sinif, metin) => { const e = document.createElement(etiket); if (sinif) e.className = sinif; if (metin !== undefined) e.textContent = metin; return e; };
   function aciklama(q) {
     goster('aciklama-ekran');
@@ -1076,7 +1119,7 @@
       orta.append(cevherTuval(gem ? 'zumrut' : q.cevap.katman, 4), ogeYap('p', 'acik-katman k-' + q.cevap.katman + (gem ? ' zibilyon' : ''), gem ? 'ZİBİLYONDA BİR' : UNVAN_KAT[q.cevap.katman]),
         ogeYap('p', 'acik-cevap', '“' + buyukIlk(q.cevap.ad) + '”'), ogeYap('p', 'acik-m', '+' + sayi(q.cevap.puan * 10) + ' m · ' + (gem ? 'Zümrüt' : KAT[q.cevap.katman] + ' katmanı')),
         ogeYap('p', 'acik-soz', gem ? 'Zibilyonda bir kişinin aklına gelir.' : SOZ[q.cevap.katman]));
-      if (gem) { const r = ogeYap('p', 'cevher-rozet'); r.append(yildiz(2), ' Günün cevherini buldun!'); orta.append(r); }
+      if (gem) { const r = ogeYap('p', 'cevher-rozet'); r.append(yildiz(2), ' Zümrüdü buldun!'); orta.append(r); }
     } else {
       const denedi = (q.denemeler || []).length > 0;
       orta.append(ogeYap('p', 'acik-katman bos', 'BOŞ KAZI'), ogeYap('p', 'acik-cevap', '—'), ogeYap('p', 'acik-m', '+0 m'),
@@ -1114,7 +1157,7 @@
     // Sütunlar ince (8 px), yuva 20 px: ikon ve sayı sütunun ortasına hizalanır
     const SUT = 8, YUVA = 20, USTB = 9, DERIN = 50, gen = sorular.length * YUVA + 4, boy = USTB + 2 + DERIN + 16 + 9;
     const c = document.createElement('canvas'); c.width = gen; c.height = boy;
-    const x = c.getContext('2d'); x.imageSmoothingEnabled = false;
+    const x = c.getContext('2d'), ikonlar = []; x.imageSmoothingEnabled = false;
     x.fillStyle = S.renk('kaya-1'); x.fillRect(0, 0, gen, boy);
     x.fillStyle = S.renk('cim'); x.fillRect(0, USTB, gen, 2);
     for (let y = USTB + 2 + 10; y < boy - 9; y += 10) { x.fillStyle = S.renk('kaya-2'); x.fillRect(0, y, gen, 1); }   // 200 m kılavuz çizgileri
@@ -1122,20 +1165,26 @@
       const orta = 2 + i * YUVA + YUVA / 2, sx = orta - SUT / 2, k = q.cevap ? q.cevap.katman : null, m = k ? q.cevap.puan * 10 : 0;
       const ortala = t => orta - Math.ceil((String(t).length * 4 - 1) / 2);   // 3x5 rakam: 4 px aralık
       S.yaz(x, String(i + 1), ortala(i + 1), 2, 'ui-soluk');
-      const uz = Math.round(DERIN * m / 1000), ton = k ? TON[k] : null;
+      const uz = Math.round(DERIN * m / 1000), ton = !k ? null : q.cevap.cevher ? ['zumrut-2', 'zumrut-1', 'zumrut-3'] : TON[k];   // zümrüt: katmanı ne olursa olsun yeşil sütun
       for (let yy = 0; yy < uz; yy++) for (let xx = 0; xx < SUT; xx++) {
         const n = .6 * puruz(xx + i * 40, yy, 2.5) + .4 * hash(xx * 7 + i * 131, yy * 3 + 17);
         x.fillStyle = S.renk(n < .55 ? ton[0] : n < .85 ? ton[1] : ton[2]); x.fillRect(sx + xx, USTB + 2 + yy, 1, 1);
       }
-      if (k) { x.drawImage(S.cevher(q.cevap.cevher ? 'zumrut' : k, 16), orta - 8, USTB + 2 + uz); S.yaz(x, String(m), ortala(m), USTB + 2 + uz + 17, 'beyaz'); }
+      if (k) { ikonlar.push([q.cevap.cevher ? 'zumrut' : k, orta - 8, USTB + 2 + uz]); S.yaz(x, String(m), ortala(m), USTB + 2 + uz + 17, 'beyaz'); }
       else { x.fillStyle = S.renk('kaya-3'); x.fillRect(orta - 4, USTB + 4, 8, 1); S.yaz(x, '0', ortala(0), USTB + 7, 'ui-soluk'); }
     });
-    return c;
+    // İki kat çözünürlük: zemin ve rakamlar 2x büyütülür, maden ikonları 32 px asıl çizimle (bulanık değil) eklenir
+    const c2 = document.createElement('canvas'); c2.width = gen * 2; c2.height = boy * 2;
+    const x2 = c2.getContext('2d'); x2.imageSmoothingEnabled = false; x2.drawImage(c, 0, 0, gen * 2, boy * 2);
+    for (const [tur, ix, iy] of ikonlar) x2.drawImage(S.cevher(tur, 32), ix * 2, iy * 2);
+    return c2;
   }
   function paylasMetni(v) {
-    const bloklar = v.karot.map(t => t ? EMOJI[t] : '⬜').join('');
+    // Zümrüt bulunan soru emoji değil, ayrı bir düz yazı karakteriyle (◆) gösterilir; katman karesi yerine geçer
+    const zumrut = i => !!(v.sorular && v.sorular[i] && v.sorular[i].cevap && v.sorular[i].cevap.cevher);
+    const bloklar = v.karot.map((t, i) => zumrut(i) ? ZUMRUT_KARAKTER : t ? EMOJI[t] : '⬜').join('');
     const puan = Number.isFinite(v.puan) ? v.puan : Math.round(v.derinlik / 10);   // sonuç ekranıyla aynı: puan, yanında derinlik
-    return 'Zibilyon #' + v.no + ' ⛏️ ' + sayi(puan) + ' puan · -' + sayi(v.derinlik) + ' m\n' + bloklar + (v.cevher ? ' ⭐' + v.cevher : '') + '\n' + ADRES;
+    return 'Zibilyon #' + v.no + ' ⛏️ ' + sayi(puan) + ' puan · -' + sayi(v.derinlik) + ' m\n' + bloklar + (v.cevher ? ' · ' + v.cevher + ' zümrüt' : '')   /* zümrüt sayısı: düz yazı, emoji yok */ + '\n' + ADRES;
   }
   function istatistikIsle(v) {
     if (v.mode !== 'daily' || kayit.islendi) return;
@@ -1150,17 +1199,40 @@
     kayit.islendi = true; kayit.bitti = true; kayit.derinlik = v.derinlik; kayit.karot = v.karot; kayitYaz(kayit);
   }
   // Unvanlar katman sırasını izler (Demir "fazla zekice" olduğu için derinlik unvanı değildir).
-  const UNVAN = [[1500, '0–1.500 m', 'Kömür eşeleyen', 'Kalabalıkla omuz omuza kazdın. Aşağıda daha çok maden var.'], [2500, '1.550–2.500 m', 'Gümüş damarcı', 'Kalabalıktan ayrılmaya başladın.'],
-    [3500, '2.550–3.500 m', 'Altın avcısı', 'Derinlere alıştın. İyi kazı.'], [4450, '3.550–4.450 m', 'Elmas ustası', 'Çok derin bir kazı!'],
-    [MAX_DERINLIK, '4.500 m ve altı', 'Zibilyonda bir', 'Neredeyse imkânsız bir derinlik.']];
-  const unvanSec = d => UNVAN.findIndex(u => d <= u[0]);
+  // Unvanlar SKORA göre (en çok 700); sınırlar 1 farkla; her unvan kendi katman renginde
+  const UNVAN = [[150, '0–150', 'Kömür eşeleyen', 'Madenlerin çoğu orada kaldı.', 'komur'],
+    [250, '151–250', 'Gümüş damarcı', 'Yavaş yavaş derinlere alışıyorsun.', 'gumus'],
+    [350, '251–350', 'Altın avcısı', 'Güzel kazı, patronun mutlu olacak.', 'altin'],
+    [445, '351–445', 'Elmas ustası', 'Sağlam kazı. Sıcaklığa dikkat et!', 'elmas'],
+    [700, '446–700', 'Zibilyonda bir', 'Absürt.', 'zibilyon']];
+  const unvanSec = p => { const i = UNVAN.findIndex(u => p <= u[0]); return i < 0 ? UNVAN.length - 1 : i; };
   let sonrakiZaman = null;
+  /** Sonuç ekranının sonu: soru önerisi ve 1-5 puanlama (yalnız biten oyundan, kimliksiz) */
+  function kapanisKur() {
+    const p = $('puanla'); p.replaceChildren();
+    for (let i = 1; i <= 5; i++) {
+      const b = ogeYap('button', 'puan-tus' + (kayit.puanim === i ? ' secili' : ''), String(i)); b.type = 'button';
+      b.setAttribute('aria-pressed', String(kayit.puanim === i)); b.setAttribute('aria-label', 'Bu kazıya ' + i + ' puan ver');
+      b.addEventListener('click', async () => {
+        kayit.puanim = i; kayitYaz(kayit); kapanisKur(); Ses.dugme();
+        const ok = API.geriBildirim ? await API.geriBildirim(oturum, {tur: 'puan', deger: i}) : false;
+        toast(ok ? 'Teşekkürler! Puanın kaydedildi.' : 'Puanın kaydedilemedi; sonra yeniden dene.');
+      });
+      p.append(b);
+    }
+    $('fikir-form').onsubmit = async e => {
+      e.preventDefault(); const t = $('fikir').value.trim();
+      if (t.length < 3) { toast('Biraz daha yaz.'); return; }
+      const ok = API.geriBildirim ? await API.geriBildirim(oturum, {tur: 'fikir', metin: t}) : false;
+      if (ok) { $('fikir').value = ''; toast('Teşekkürler! Fikrin bize ulaştı.'); } else toast('Gönderilemedi (oyun başına en çok 3 fikir).');
+    };
+  }
   function sonrakiYaz() {
     const el = $('sonraki'); clearInterval(sonrakiZaman);
     if (!oturum || oturum.view.mode !== 'daily') { el.textContent = ''; return; }
     const tik = () => {
       const hedef = Date.parse(bugun() + 'T00:00:00Z') + 864e5 - 108e5, k = Math.max(0, Math.floor((hedef - Date.now()) / 1000));
-      el.textContent = 'Sonraki kazı ' + [k / 3600, (k % 3600) / 60, k % 60].map(n => String(Math.floor(n)).padStart(2, '0')).join(':') + ' sonra';
+      el.replaceChildren('SONRAKİ KAZI ', ogeYap('b', '', [k / 3600, (k % 3600) / 60, k % 60].map(n => String(Math.floor(n)).padStart(2, '0')).join(':')));
     };
     tik(); sonrakiZaman = setInterval(() => { if ($('sonuc-ekran').classList.contains('gizli')) clearInterval(sonrakiZaman); else tik(); }, 1000);
   }
@@ -1177,7 +1249,13 @@
     const d = ist && ist.dagilim ? ist.dagilim : {}, benim = v.derinlik;
     const kendimDahil = v.mode === 'daily' && (d[benim] || 0) > 0;
     const toplam = ist ? ist.toplam : 0, digerleri = toplam - (kendimDahil ? 1 : 0);
-    if (!ist || (v.mode !== 'daily' && !toplam)) { kutu.hidden = true; return; }
+    if (!ist) {   // veri yok: bölüm gizlenmez, durum yazılır
+      $('bugun-yuzde').textContent = bugunBekliyor ? 'Günün dağılımı yükleniyor…' : 'Günün dağılımı şu an alınamadı.';
+      $('bugun-alt').textContent = 'Bağlantı gelince burası kendiliğinden güncellenir.';
+      $('bugun-tuval').hidden = true; kutu.hidden = false; return;
+    }
+    if (v.mode !== 'daily' && !toplam) { kutu.hidden = true; return; }
+    $('bugun-tuval').hidden = false;
     let alt = 0; for (const [m, n] of Object.entries(d)) if (Number(m) < benim) alt += n;
     const gunluk = v.mode === 'daily', kim = gunluk ? 'Bugünkü oyuncuların' : 'O günkü oyuncuların';
     let baslik;
@@ -1206,15 +1284,17 @@
     c.setAttribute('aria-label', baslik + '. Dağılım: ' + say.map((n, i) => n ? sayi(i * KOVA) + ' m: ' + n : '').filter(Boolean).join(', '));
     kutu.hidden = false;
   }
-  let bugunZaman = null;
+  let bugunZaman = null, bugunBekliyor = false, bugunSon = null;
   async function bugunYukle(v) {
-    if (!API.istatistik) return;
-    const ist = await API.istatistik(v.date);
-    if (ist && oturum && oturum.view.date === v.date && sonEkran === 'sonuc-ekran') bugunCiz(v, ist);
+    const ist = API.istatistik ? await API.istatistik(v.date) : null;
+    bugunBekliyor = false;
+    if (!oturum || oturum.view.date !== v.date || sonEkran !== 'sonuc-ekran') return;
+    if (ist) { bugunSon = ist; bugunCiz(v, ist); } else if (!bugunSon) bugunCiz(v, null);   // önceki veri varsa onu koru
   }
   function bugunBaslat(v) {
-    clearInterval(bugunZaman); $('bugun').hidden = true;
-    if (oturum.istatistik && oturum.istatistik.tarih === v.date) bugunCiz(v, oturum.istatistik);   // bitiş yanıtındaki taze dağılım
+    clearInterval(bugunZaman); bugunSon = null; bugunBekliyor = true;
+    if (oturum.istatistik && oturum.istatistik.tarih === v.date) { bugunSon = oturum.istatistik; bugunCiz(v, bugunSon); }   // bitiş yanıtındaki taze dağılım
+    else bugunCiz(v, null);
     bugunYukle(v);
     bugunZaman = setInterval(() => { if (!document.hidden && sonEkran === 'sonuc-ekran') bugunYukle(v); }, 60000);
   }
@@ -1227,30 +1307,33 @@
     $('sonuc-baslik').textContent = 'Zibilyon #' + v.no;
     $('sonuc-puan').textContent = sayi(v.puan);                    // büyük sayı: puan; yanında küçük derinlik
     $('sonuc-derinlik').textContent = '-' + sayi(v.derinlik) + ' m';
-    const ui = unvanSec(v.derinlik), u = UNVAN[ui];
+    const ui = unvanSec(v.puan), u = UNVAN[ui];
     const un = $('sonuc-unvan'); un.textContent = v.derinlik >= MAX_DERINLIK ? 'Kusursuz kazı! Zibilyon çekirdeğine ulaştın.' : u[2] + '. ' + u[3];
-    if (v.cevher) un.append(' ', yildiz(2), ' ' + v.cevher + ' cevher.');
+    if (v.cevher) un.append(' ', yildiz(2), ' ' + v.cevher + ' zümrüt.');
     bugunBaslat(v);
     const g = $('grafik'); g.replaceChildren();
     const gt = grafikTuval(v.sorular); gt.className = 'piksel'; gt.setAttribute('aria-hidden', 'true'); g.append(gt);
-    $('karot-sr').textContent = 'Kazı grafiği: ' + v.sorular.map((q, i) => (i + 1) + '. ' + (q.cevap ? KAT[q.cevap.katman] + ' ' + sayi(q.cevap.puan * 10) + ' m' : 'boş')).join(', ');
-    $('unvan-tablo').innerHTML = '<tbody>' + UNVAN.map((x, i) => '<tr' + (i === ui ? ' class="sen"' : '') + '><td>' + x[1] + '</td><td><b>' + x[2] + '</b> ' + G.escape(x[3]) + (i === ui ? ' <span class="sen-rozet">sen</span>' : '') + '</td></tr>').join('') + '</tbody>';
+    $('karot-sr').textContent = 'Kazılan madenler: ' + v.sorular.map((q, i) => (i + 1) + '. ' + (q.cevap ? (q.cevap.cevher ? 'Zümrüt' : KAT[q.cevap.katman]) + ' ' + sayi(q.cevap.puan * 10) + ' m' : 'boş')).join(', ');
+    $('unvan-tablo').innerHTML = '<tbody>' + UNVAN.map((x, i) => '<tr class="u-sira k-' + x[4] + (i === ui ? ' sen' : '') + '"><td>' + x[1] + '</td><td><b>' + x[2] + '</b> ' + G.escape(x[3]) + (i === ui ? ' <span class="sen-rozet">sen</span>' : '') + '</td></tr>').join('') + '</tbody>';
     // Kazı defteri: her soru, oyuncunun cevabı çerçeveli başta; açılınca tüm cevaplar en nadirden en yaygına
     const ol = $('defter'); ol.replaceChildren();
     for (const q of v.sorular) {
       const li = document.createElement('li'), d = document.createElement('details'), sm = document.createElement('summary');
       const a = q.aciklama || {}, cevher = a.cevher;
       sm.className = 'd-kutu' + (q.cevap ? ' k-' + q.cevap.katman : ' bos');
-      const bos = ogeYap('span', 'd-bos'); bos.append(S.svg(S.CARPI, 2));
+      const bos = ogeYap('span', 'd-bos'); bos.append(S.svg(S.KIRIK_KAZMA, 2, 'kirik-kazma'));   // boş kazı: kırık kazma
       sm.append(ogeYap('span', 'd-no', String(q.s + 1)), q.cevap ? cevherTuval(q.cevap.cevher ? 'zumrut' : q.cevap.katman, 1.5) : bos);
       const orta = ogeYap('span', 'd-orta');
-      const cv = ogeYap('b', 'd-cevap', q.cevap ? buyukIlk(q.cevap.ad) : 'Boş kazı'); if (q.cevap && q.cevap.cevher) cv.append(' ', yildiz(2));
-      orta.append(ogeYap('small', 'd-soru', q.metin), cv,
-        ogeYap('small', 'd-alt', q.cevap ? (q.cevap.cevher ? 'Zibilyonda bir · günün cevheri' : 'Senin cevabın · ' + KAT[q.cevap.katman] + ' katmanı') : 'Bu soruda cevap kazılamadı'));
+      // Boş kazı: kısa çizgi; süre dolarken kutuda bir yazı kaldıysa o yazı tırnak içinde
+      const kalan = !q.cevap && q.durum === 'sure' && kayit && kayit.sonYazi ? kayit.sonYazi[q.s] : '';
+      const cv = ogeYap('b', 'd-cevap' + (q.cevap ? '' : ' bos'), q.cevap ? buyukIlk(q.cevap.ad) : kalan ? '“' + buyukIlk(kalan) + '”' : '—');
+      if (q.cevap && q.cevap.cevher) cv.append(' ', yildiz(2));
+      orta.append(ogeYap('small', 'd-soru', q.metin), cv);
       sm.append(orta, ogeYap('span', 'd-m', q.cevap ? '+' + sayi(q.cevap.puan * 10) : '0'));
       d.append(sm);
       // Açılınca: katman süzgeçleri (sayılarıyla), arama kutusu ve kendi içinde kayan tam liste
-      const tum = a.dagilim || [];
+      // Krillion sırası: önce puan (nadirden yaygına), aynı puanda alfabetik
+      const tum = (a.dagilim || []).slice().sort((x, y) => (y[2] || 0) - (x[2] || 0) || x[0].localeCompare(y[0], 'tr'));
       const grup = ([ad, k]) => ad === cevher ? 'zibilyon' : k;
       const sayac = {}; for (const c of tum) sayac[grup(c)] = (sayac[grup(c)] || 0) + 1;
       const ust = ogeYap('div', 'dg-ust'), filtre = ogeYap('div', 'dg-filtre');
@@ -1274,7 +1357,7 @@
         const adEl = ogeYap('span', 'dg-ad');
         const ust1 = ogeYap('span', 'dg-adi', buyukIlk(ad)); if (gem) ust1.append(' ', yildiz(1.5));
         adEl.append(ust1);
-        if (gem) adEl.append(ogeYap('small', 'dg-not', 'Zibilyonda bir · günün cevheri'));
+        if (gem) adEl.append(ogeYap('small', 'dg-not', 'Zibilyonda bir · zümrüt'));
         else if (q.cevap && ad === q.cevap.ad) adEl.append(ogeYap('small', 'dg-not', 'Senin cevabın'));
         satir.append(cevherTuval(gem ? 'zumrut' : k, 1.25), adEl, ogeYap('span', 'dg-m', '+' + sayi((pu || PUAN[k]) * 10)));
         liste.append(satir);
@@ -1297,7 +1380,7 @@
     const ortPuan = s.oynanan ? Math.round(s.toplam / s.oynanan / 10) : 0;
     $('istat').innerHTML = [['Seri', s.seri], ['Oynanan', s.oynanan], ['Ort.', sayi(ortPuan)], ['En iyi', sayi(Math.round(s.enDerin / 10))]]
       .map(([a, b]) => '<span><small>' + a.toLocaleUpperCase('tr-TR') + '</small> <b>' + G.escape(b) + '</b></span>').join('<i aria-hidden="true">·</i>');
-    sonrakiYaz();
+    sonrakiYaz(); kapanisKur();
     const kopyala = async () => { try { await navigator.clipboard.writeText(paylasMetni(v)); toast('Sonuç panoya kopyalandı'); } catch { toast('Kopyalanamadı'); } };
     $('kopyala').onclick = kopyala;
     $('paylas').onclick = async () => {   // paylaşım penceresi yoksa panoya kopyalar
@@ -1325,7 +1408,7 @@
   // ── İstatistik penceresi ──
   function istatistikDoldur() {
     const s = istatistik();
-    $('istat-modal-icerik').innerHTML = [['Oynanan', s.oynanan], ['Seri', s.seri], ['En iyi seri', s.enIyi], ['En derin', sayi(s.enDerin) + ' m'], ['Cevher', s.cevher], ['Elmas', s.katman.elmas]]
+    $('istat-modal-icerik').innerHTML = [['Oynanan', s.oynanan], ['Seri', s.seri], ['En iyi seri', s.enIyi], ['En derin', sayi(s.enDerin) + ' m'], ['Zümrüt', s.cevher], ['Elmas', s.katman.elmas]]
       .map(([a, b]) => '<div><b>' + G.escape(b) + '</b><small>' + a + '</small></div>').join('');
     const t = $('istat-katman'); t.replaceChildren();
     for (const k of Object.keys(KAT)) {
@@ -1423,11 +1506,17 @@
       const klavye = () => {
         const k = Math.max(0, innerHeight - visualViewport.height - visualViewport.offsetTop), d = document.documentElement;
         d.style.setProperty('--klavye', k + 'px'); d.style.setProperty('--gorunur', visualViewport.height + 'px');
+        // iOS: klavye açılınca görünen alan aşağı kayar; sahne ve üst katmanlar da onunla kayar (arkada boşluk kalmaz)
+        d.style.setProperty('--vv-y', (k > 80 ? Math.round(visualViewport.offsetTop) : 0) + 'px');
         // Klavye açıkken panel görünen alana sığar (soru üstte kalır): sıkı düzen, panel başa kaydırılır
-        d.classList.toggle('klavye-acik', k > 80); if (k > 80) $('oyun').scrollTop = 0;
+        // Android (Chrome): klavye pencerenin kendisini kısaltır, k 0 kalır; açık olduğunu yazma kutusu odaktayken boyun kısalmasından anlarız
+        const odak = document.activeElement && document.activeElement.tagName === 'INPUT';
+        const acik = k > 80 || (odak && sahne && sahne.enBoy - visualViewport.height > 120);
+        d.classList.toggle('klavye-acik', acik); if (acik) $('oyun').scrollTop = 0;
         sahne && sahne.ciz();
       };
       visualViewport.addEventListener('resize', klavye); visualViewport.addEventListener('scroll', klavye);
+      document.addEventListener('focusout', () => setTimeout(klavye, 50));   // kutudan çıkınca sıkı düzen hemen kalksın
     }
     addEventListener('pageshow', e => { if (e.persisted && oturum) ciz(); });
     // "Nasıl oynanır" kendiliğinden açılmaz (kullanıcı kararı); menüden açılır.

@@ -84,3 +84,19 @@ test('sayaç artırılamazsa oyun kaybolmaz: takılı işaret sonra bir kez say�
   saat += 60000;
   assert.equal((await ist.kaydet(oyun)).toplam, 1);
 });
+
+test('geri bildirim: yalnız biten oyundan; puan 1-5, fikir oturum başına en çok 3', async () => {
+  const {depo, istek} = kur();
+  const s = (await istek({action: 'start', game: 'zibilyon'})).veri;
+  assert.equal((await istek({action: 'geri_bildirim', token: s.token, tur: 'puan', deger: 5})).status, 400);   // bitmemiş oyun
+  const {son} = await oyna(istek, 'elma');
+  assert.equal((await istek({action: 'geri_bildirim', token: son.token, tur: 'puan', deger: 9})).status, 400);
+  assert.equal((await istek({action: 'geri_bildirim', token: son.token, tur: 'puan', deger: 4})).veri.tamam, true);
+  assert.equal((await istek({action: 'geri_bildirim', token: son.token, tur: 'puan', deger: 5})).veri.tamam, true);   // puan değiştirilebilir
+  for (let i = 0; i < 3; i++) assert.equal((await istek({action: 'geri_bildirim', token: son.token, tur: 'fikir', metin: 'Bir bulut türü söyle ' + i})).veri.tamam, true);
+  assert.equal((await istek({action: 'geri_bildirim', token: son.token, tur: 'fikir', metin: 'dördüncü fikir'})).veri.tamam, false);
+  assert.equal((await istek({action: 'geri_bildirim', token: son.token, tur: 'fikir', metin: 'x'})).status, 400);
+  const kayitlar = [...depo.anahtarlar()];
+  assert.equal(kayitlar.filter(a => a.startsWith('puan/2026-11-08/')).length, 1);
+  assert.equal(kayitlar.filter(a => a.startsWith('fikir/2026-11-08/')).length, 3);
+});

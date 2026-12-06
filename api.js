@@ -37,6 +37,14 @@
     /** Yeni oturum ({mode, date}) ya da kayıtlı oturumu sürdür ({token}). */
     open(secenek = {}) { return istek(secenek.token ? {action: 'resume', token: secenek.token} : {action: 'start', game: 'zibilyon', ...secenek}); },
     istatistik: dagilim,
+    /** Biten oyundan kimliksiz geri bildirim: {tur: 'puan', deger: 1-5} ya da {tur: 'fikir', metin}. Başarıda true. */
+    async geriBildirim(oturum, govde) {
+      try {
+        const y = await fetch('/api/game', {method: 'POST', headers: {'Content-Type': 'application/json'}, cache: 'no-store',
+          body: JSON.stringify({action: 'geri_bildirim', token: oturum.token, ...govde})});
+        const v = await y.json(); return !!(y.ok && v.tamam);
+      } catch { return false; }
+    },
     /** Hamle gönderir; başarılıysa oturum nesnesinin token ve view alanlarını günceller. */
     async move(oturum, hamle) {
       if (bekleyen.has(oturum)) throw new Error('Önceki cevabın kontrol ediliyor.');

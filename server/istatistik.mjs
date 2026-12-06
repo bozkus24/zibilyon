@@ -1,6 +1,7 @@
 // Günün kazı dağılımı: "Bugün oynayanların %X'inden derine kazdın".
 // Yalnız GÜNLÜK modda biten oyunlar sayılır; derinlik şifreli oturumdan sunucuda hesaplanır (istemci skor gönderemez).
 // Her oturum (rastgele kimlik) bir kez sayılır. Kişisel veri, IP ya da çerez saklanmaz: yalnız {derinlik: kişi sayısı}.
+// Sonuç ekranından gelen 1-5 puan ve soru fikri de aynı depoda, kimliksiz (oturum kimliği + tarih) saklanır.
 //
 // Depo arayüzü (Netlify Blobs ya da bellek):
 //   oku(anahtar)                      -> {deger, etag} | null
@@ -12,6 +13,7 @@ export const KOVA = 250;   // istemci grafiği için öneri (sunucu tam değerle
 export function bellekDeposu() {
   const m = new Map(); let sayac = 0;
   return {
+    anahtarlar: () => m.keys(),   // yalnız testler için
     async oku(a) { return m.has(a) ? {deger: structuredClone(m.get(a).deger), etag: m.get(a).etag} : null; },
     async yaz(a, deger, kosul = {}) {
       const var_ = m.get(a);
@@ -64,5 +66,11 @@ export function createIstatistik({depo, onbellekMs = 30000, simdi = () => Date.n
     onbellek.delete(tarih);
     return oku(tarih);
   }
-  return {oku, kaydet};
+  /** Kimliksiz geri bildirim: puan oturum başına bir (değiştirilebilir), soru fikri oturum başına en çok 3. */
+  async function geriBildirim({tur, tarih, id, deger, metin}) {
+    if (tur === 'puan') return depo.yaz('puan/' + tarih + '/' + id, {deger, zaman: simdi()});
+    for (let n = 0; n < 3; n++) if (await depo.yaz('fikir/' + tarih + '/' + id + '-' + n, {metin, zaman: simdi()}, {yeni: true})) return true;
+    return false;
+  }
+  return {oku, kaydet, geriBildirim};
 }

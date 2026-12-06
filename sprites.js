@@ -398,6 +398,8 @@
     '+': ['...', '.S.', 'SSS', '.S.', '...'], '-': ['...', '...', 'SSS', '...', '...']
   };
 
+  // Kırık kazma (9x8): boş kazı işareti — baş üstte, sap ortadan kırık (sade)
+  const KIRIK_KAZMA = ['..fff....', '.f.e.f...', 'f..w..f..', '...w.....', '....w....', '.........', '.....w...', '......w..'];
   const KILIT = ['..fff..', '.f...f.', '.f...f.', 'nnnnnnn', 'nnnSnnn', 'nnnSnnn', 'nnnnnnn'];   // 7x7 kilit (kazanılmamış kostüm)
   const IKONLAR = { ses: [      // hoparlör + ses dalgaları
       '.....S......S...', '....SS...S...S..', 'SSSSSS....S..S..', 'SSSSSS....S...S.', 'SSSSSS....S...S.',
@@ -657,7 +659,7 @@
   root.ZibilyonSprite = Object.freeze({
     PALET, CEVHER, DINAMIT, KIVILCIM, KAFES, KAFES_ON, IKONLAR, GOVDE, KAZI, RAKAM,
     MERDIVEN, SARKIT, KRISTAL, VAGON, EL_ARABASI, CIM_TUTAM, KULUBE, KULUBE_GUNDUZ, MAKARA, YIGIN, FENER, FOSIL, KEMIK, KULCE, ISCI, isciKare, AMETIST, CICEK,
-    renk, tuval, ciz, kazim, yaz, cevher, svg, YILDIZ, CARPI, KILIT,
+    renk, tuval, ciz, kazim, yaz, cevher, svg, YILDIZ, CARPI, KILIT, KIRIK_KAZMA,
     temaDegisti() { onbellek = new Map(); },
     /** Statik ikon: harita -> data URL (ölçekli, bulanıklık yok). */
     png(harita, olcek = 4) {

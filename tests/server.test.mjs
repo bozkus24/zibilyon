@@ -45,7 +45,9 @@ test('liste dışı / kategori dışı / tekrar soruyu bitirmez ve cevap sızdı
 
 test('kabul: ek soyma, ASCII katlama, yazım hatası; açıklama ve puan yalnız bitince', () => {
   let s = start();
-  s = move(s, {s: 0, t: 'elmalar'});
+  s = move(s, {s: 0, t: 'elmalar'});                                    // ek: birebir değil, önce öneri
+  assert.equal(s.view.sorular[0].denemeler[0].tur, 'oneri'); assert.equal(s.view.sorular[0].denemeler[0].oneri, 'elma');
+  s = move(s, {s: 0, t: 'elma'});                                        // öneri gönderilince kabul
   const q = s.view.sorular[0];
   assert.equal(q.durum, 'kabul'); assert.deepEqual(q.cevap, {ad: 'elma', katman: 'komur', puan: 10, cevher: false});
   assert.equal(q.aciklama.cevher, 'kayısı'); assert.equal(q.aciklama.toplam, 12);
@@ -55,7 +57,8 @@ test('kabul: ek soyma, ASCII katlama, yazım hatası; açıklama ve puan yalnız
   assert.equal(s.view.sorular[2].durum, 'oyunda'); assert.equal(s.view.sorular[2].denemeler[0].tur, 'oneri');
   assert.equal(s.view.sorular[2].denemeler[0].oneri, 'mandalina'); assert.equal('cevap' in s.view.sorular[2], false);
   s = move(s, {s: 2, t: 'mandalina'}); assert.equal(s.view.sorular[2].cevap.ad, 'mandalina');   // öneri gönderilince kabul
-  s = move(s, {s: 3, t: 'zerdali'}); assert.equal(s.view.sorular[3].cevap.cevher, true); assert.equal(s.view.cevher, 1);
+  s = move(s, {s: 3, t: 'zerdali'}); assert.equal(s.view.sorular[3].denemeler[0].oneri, 'kayısı');   // takma ad: önce öneri
+  s = move(s, {s: 3, t: 'kayısı'}); assert.equal(s.view.sorular[3].cevap.cevher, true); assert.equal(s.view.cevher, 1);
   assert.equal(s.view.puan, 10 + 15 + 10 + 100); // çilek: demir 15; mandalina: sıra 5 -> kömür 10; kayısı günün cevheri -> 100
 });
 
@@ -150,11 +153,15 @@ test('birden çok cevaba uyan yazım "belirsiz" işaretlenir', () => {
   if (k.belirsiz) assert.match(k.mesaj, /birden çok/);
 });
 
-test('yazım hatasında ısrar: aynı yazım yeniden gönderilirse kabul edilir; ek/ASCII farkı öneri istemez', () => {
+test('öneri: birebir olmayan her eşleşme önce sorulur; ısrar edilirse kabul; yalnız Türkçe karakter/boşluk farkı doğrudan', () => {
   let s = start();
   s = move(s, {s: 0, t: 'mandalna'}); assert.equal(s.view.sorular[0].denemeler[0].tur, 'oneri');
-  s = move(s, {s: 0, t: 'mandalna'}); assert.equal(s.view.sorular[0].cevap.ad, 'mandalina');
-  s = move(s, {s: 1, t: 'cilekler'}); assert.equal(s.view.sorular[1].cevap.ad, 'çilek');          // ek + ASCII: doğrudan kabul
+  s = move(s, {s: 0, t: 'mandalna'}); assert.equal(s.view.sorular[0].cevap.ad, 'mandalina');      // ısrar: kabul
+  s = move(s, {s: 1, t: 'cilekler'}); assert.equal(s.view.sorular[1].denemeler[0].tur, 'oneri');   // ek: öneri
+  assert.equal(s.view.sorular[1].denemeler[0].oneri, 'çilek');
+  s = move(s, {s: 1, t: 'ÇİLEK'}); assert.equal(s.view.sorular[1].cevap.ad, 'çilek');
+  s = move(s, {s: 2, t: 'Trabzon Hurmasi'}); assert.equal(s.view.sorular[2].cevap.ad, 'trabzon hurması');   // yalnız ı/i farkı: doğrudan
+  s = move(s, {s: 3, t: 'agackavunu'}); assert.equal(s.view.sorular[3].cevap.ad, 'ağaç kavunu');          // boşluk + ASCII: doğrudan
 });
 
 test('eski şemalı katalog (Toprak katmanlı) bir basamak kaydırılarak okunur', () => {

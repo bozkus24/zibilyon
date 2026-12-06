@@ -12,19 +12,17 @@
 <meta property="og:site_name" content="Zibilyon">
 <meta property="og:title" content="Zibilyon">
 <meta property="og:description" content="Kategori sorusuna en nadir cevabı ver, derinlere kaz.">
-<meta property="og:image" content="https://trpuzzle-zibilyon.netlify.app/og.png">
+<meta property="og:image" content="https://trpuzzle-zibilyon.netlify.app/og.png?v=2">
 <meta property="og:image:width" content="512">
 <meta property="og:image:height" content="512">
 <meta property="og:url" content="https://trpuzzle-zibilyon.netlify.app/">
 <meta name="twitter:card" content="summary">
 <meta name="twitter:title" content="Zibilyon">
 <meta name="twitter:description" content="Kategori sorusuna en nadir cevabı ver, derinlere kaz.">
-<meta name="twitter:image" content="https://trpuzzle-zibilyon.netlify.app/og.png">
+<meta name="twitter:image" content="https://trpuzzle-zibilyon.netlify.app/og.png?v=2">
 <script>
-/* Tema-init: kayıtlı tercih, yoksa sistem teması (ilk boyamadan önce, yanıp sönme olmasın). */
-(function(){var t;try{t=JSON.parse(localStorage.getItem("zibilyon.ayarlar")||"{}").tema;}catch(e){}
-if(t!=="light"&&t!=="dark")t=matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";
-document.documentElement.dataset.theme=t;if(location.hash!=="#arsiv")document.documentElement.classList.add("giris-acik");})();
+/* Tema-init: oyun yalnız gece madenidir (ilk boyamadan önce; açık renkli yanıp sönme olmasın). */
+(function(){document.documentElement.dataset.theme="dark";if(location.hash!=="#arsiv")document.documentElement.classList.add("giris-acik");})();
 </script>
 <link rel="preload" href="assets/fonts/jersey-10-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
@@ -36,6 +34,7 @@ document.documentElement.dataset.theme=t;if(location.hash!=="#arsiv")document.do
 <div class="kazi-etiket" id="kazi-etiket" role="status" aria-live="polite" hidden></div>
 <div class="hud" aria-label="Kazı durumu">
   <div class="hud-kutu sol"><small>DERİNLİK</small><b id="hud-derinlik">0 m</b></div>
+  <div class="hud-orta" aria-hidden="true"><span class="ilerleme" id="hud-ilerleme"></span><small id="hud-soru">SORU 1/7</small></div>
   <div class="hud-kutu sag"><small>SKOR</small><b id="hud-skor">0</b></div>
 </div>
 <div class="sonuc-koseler">
@@ -90,21 +89,29 @@ document.documentElement.dataset.theme=t;if(location.hash!=="#arsiv")document.do
       <canvas class="piksel" id="bugun-tuval" role="img"></canvas>
       <p class="bugun-alt" id="bugun-alt"></p>
     </div>
+    <h3 class="ara-baslik">Kazılan madenler <small>uzun sütun = nadir cevap</small></h3>
+    <div class="grafik" id="grafik"></div>
+    <p class="sr" id="karot-sr"></p>
+    <h3 class="ara-baslik">Unvanlar <small>skora göre</small></h3>
+    <table class="unvan-tablo" id="unvan-tablo"></table>
     <div class="sonuc-tuslar">
       <button class="st-tus st-kopyala" id="kopyala" type="button">SONUCU KOPYALA</button>
       <button class="st-tus st-paylas" id="paylas" type="button">PAYLAŞ</button>
       <button class="st-tus st-arsiv" id="sonuc-arsiv" type="button">ARŞİV</button>
     </div>
-    <h3 class="ara-baslik">Kazı grafiği <small>uzun sütun = nadir cevap</small></h3>
-    <div class="grafik" id="grafik"></div>
-    <p class="sr" id="karot-sr"></p>
-    <h3 class="ara-baslik">Unvanlar</h3>
-    <table class="unvan-tablo" id="unvan-tablo"></table>
-    <h3 class="ara-baslik">Kazı defteri <small>bir soruya dokun, tüm cevapları gör</small></h3>
+    <h3 class="ara-baslik">Cevapların nadirliği <small>bir soruya dokun, tüm cevapları gör</small></h3>
     <ol class="defter" id="defter"></ol>
-    <h3 class="ara-baslik">Seyir defteri</h3>
-    <div class="istat" id="istat"></div>
-    <p class="sonraki" id="sonraki"></p>
+    <div class="kapanis">
+      <p class="kapanis-baslik">SEYİR DEFTERİ</p>
+      <div class="istat" id="istat"></div>
+      <p class="sonraki" id="sonraki"></p>
+      <form class="fikir" id="fikir-form" autocomplete="off">
+        <label class="kapanis-baslik" for="fikir">SORU FİKRİN Mİ VAR? NE SORALIM, YAZ</label>
+        <div class="fikir-satir"><input id="fikir" maxlength="80" lang="tr" placeholder="bir bulut türü söyle…" enterkeyhint="send"><button class="fikir-gonder" type="submit">GÖNDER</button></div>
+      </form>
+      <p class="kapanis-baslik" id="puanla-baslik">BU KAZI NASILDI? 1 = İDARE EDER · 5 = HARİKA</p>
+      <div class="puanla" id="puanla" role="group" aria-labelledby="puanla-baslik"></div>
+    </div>
   </section>
 
   <section id="arsiv-ekran" class="panel gizli" aria-labelledby="arsiv-baslik">
@@ -132,9 +139,10 @@ document.documentElement.dataset.theme=t;if(location.hash!=="#arsiv")document.do
     <tr><td><span data-cevher="demir" data-olcek="1.5"></span></td><td><b>Demir</b></td><td>+150 m</td><td>fazla zekice: “kimse bilmez” sanılan ama herkesin söylediği</td></tr>
     <tr><td><span data-cevher="komur" data-olcek="1.5"></span></td><td><b>Kömür</b></td><td>+100 m</td><td>sıradan: herkesin ilk aklına gelen</td></tr>
   </tbody></table>
-  <p>Her soruda <b>tek bir cevap</b> “Zibilyonda bir”dir: günün cevheri, maden karşılığı nadir <b>zümrüt</b> <span data-yildiz="2"></span>. Onu bulursan kart yeşil parıldar.</p>
+  <p>Her soruda <b>tek bir cevap</b> “Zibilyonda bir”dir: maden karşılığı nadir bir <b>zümrüt</b> <span data-yildiz="2"></span>. Onu bulursan kart yeşil parıldar.</p>
   <p>Kabul edilmeyen cevapta süre işlemeye devam eder; tekrar deneyebilirsin. Fitil sönerse o soru 0 metre.</p>
   <p>Günde <b>tek kazı</b>: yedi sorunun derinlikleri toplanır, kusursuz gün 7.000 metrede biter.</p>
+  <p class="kaynak-not"><small>Veri kaynakları: wordfreq (CC BY-SA 4.0), Vikiveri ve Wikimedia (CC0). Yazı tipi: Jersey 10 (SIL OFL 1.1). Tüm çizimler Zibilyon'a özgüdür.</small></p>
   <div class="tuslar"><button class="tas vurgu" type="button" data-kapat>Anladım</button></div>
 </dialog>
 
@@ -165,13 +173,10 @@ document.documentElement.dataset.theme=t;if(location.hash!=="#arsiv")document.do
 
 <dialog id="ayar-modal" aria-labelledby="ayar-baslik">
   <h2 id="ayar-baslik">Ayarlar</h2>
-  <p>Tema</p>
-  <div class="secim"><button class="tas" type="button" data-tema="dark" aria-pressed="false">Gece madeni</button><button class="tas" type="button" data-tema="light" aria-pressed="false">Gündüz yüzeyi</button></div>
   <p>Ses</p>
   <div class="secim"><button class="tas" type="button" data-ses="acik" aria-pressed="true">Açık</button><button class="tas" type="button" data-ses="kapali" aria-pressed="false">Kapalı</button></div>
   <!-- İlerlemeyi sıfırla: yayındaki sitede yok (kullanıcı kararı); yalnız önizleme paketi buraya ekler -->
-  <p><small>Zibilyon çerez, reklam ve analitik kullanmaz. İlerlemen ve tercihlerin yalnız bu tarayıcıda durur; cevapların yalnız kontrol için oyun sunucusuna gider. Günü bitirince yalnız kazı derinliğin, kimliksiz olarak günün dağılımına eklenir.</small></p>
-  <p><small>Veri kaynakları: wordfreq (CC BY-SA 4.0), Vikiveri ve Wikimedia (CC0). Yazı tipi: Jersey 10 (SIL OFL 1.1). Tüm çizimler Zibilyon'a özgüdür.</small></p>
+  <p><small>Zibilyon çerez, reklam ve analitik kullanmaz. İlerlemen ve tercihlerin yalnız bu tarayıcıda durur; cevapların yalnız kontrol için oyun sunucusuna gider. Günü bitirince yalnız kazı derinliğin, kimliksiz olarak günün dağılımına eklenir; isteğe bağlı kazı puanın ve soru önerin de kimliksiz saklanır.</small></p>
   <div class="tuslar"><button class="tas vurgu" type="button" data-kapat>Kapat</button></div>
 </dialog>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>

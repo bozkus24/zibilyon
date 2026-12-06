@@ -26,6 +26,15 @@ export function createService({data, key, clock = () => new Date()}) {
       ensure(validDate(date)); ensure(date >= data.baslangic && date <= dateKey(clock()), 'PUZZLE_UNAVAILABLE');
       return {istatistikTarih: date};
     }
+    if (body.action === 'geri_bildirim') {   // biten oyundan kimliksiz puan (1-5) ya da soru fikri; yazma httpHandler'da
+      const ses = unseal(body.token, key); validateSession(ses);
+      ensure(play(ses, data).done, 'INVALID_REQUEST');
+      if (body.tur === 'puan') { ensure(Number.isInteger(body.deger) && body.deger >= 1 && body.deger <= 5); return {geriBildirim: {tur: 'puan', tarih: ses.date, id: ses.id, deger: body.deger}}; }
+      ensure(body.tur === 'fikir' && typeof body.metin === 'string');
+      const metin = body.metin.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80);
+      ensure(metin.length >= 3);
+      return {geriBildirim: {tur: 'fikir', tarih: ses.date, id: ses.id, metin}};
+    }
     let session, oncedenBitti = true;
     if (body.action === 'start') {
       ensure(body.game === 'zibilyon', 'INVALID_GAME');
@@ -66,6 +75,10 @@ export async function httpHandler(request, service, istatistik = null) {
     for (;;) { const {done, value} = await reader.read(); if (done) break; total += value.length; if (total > 32768) { await reader.cancel(); return out({error: 'REQUEST_TOO_LARGE'}, 413); } chunks.push(Buffer.from(value)); }
     let body; try { body = JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch { return out({error: 'INVALID_JSON'}, 400); }
     const r = service(body);
+    if (r.geriBildirim) {
+      if (!istatistik) return out({error: 'SERVICE_UNAVAILABLE'}, 503);
+      return out({tamam: await istatistik.geriBildirim(r.geriBildirim)});
+    }
     if (r.istatistikTarih) {
       if (!istatistik) return out({error: 'SERVICE_UNAVAILABLE'}, 503);
       return out({istatistik: await istatistik.oku(r.istatistikTarih)});

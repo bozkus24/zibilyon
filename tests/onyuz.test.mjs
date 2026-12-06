@@ -28,7 +28,9 @@ test('oyun ekranı: tam ekran sahne; bilgi metni, footer ve kaydırılan sayfa y
   assert.match(html, /<canvas class="sahne piksel" id="sahne"/);
   const ayar = html.slice(html.indexOf('<dialog id="ayar-modal"'), html.indexOf('</dialog>', html.indexOf('<dialog id="ayar-modal"')));
   assert.match(ayar, /çerez, reklam ve analitik kullanmaz/);
-  assert.match(ayar, /wordfreq/); assert.match(ayar, /Jersey 10/);
+  assert.doesNotMatch(ayar, /wordfreq|Jersey 10/);   // veri/yazı tipi atfı ayarlarda değil, "Nasıl oynanır"da
+  const yardim = html.slice(html.indexOf('<dialog id="yardim-modal"'), html.indexOf('</dialog>', html.indexOf('<dialog id="yardim-modal"')));
+  assert.match(yardim, /wordfreq/); assert.match(yardim, /Jersey 10/);
   const css = fs.readFileSync(kok + 'style.css', 'utf8');
   assert.match(css, /html,body\{margin:0;height:100%;overflow:hidden/);
 });
@@ -58,8 +60,8 @@ test('paylaşım metni: cevap içermez, katman simgeleri ve derinlik', () => {
   const ctx = {window: pencere, document: {readyState: 'loading', addEventListener() {}}, matchMedia: pencere.matchMedia, navigator: {}};
   ctx.window.window = ctx.window; vm.createContext(ctx);
   vm.runInContext(fs.readFileSync(kok + 'game.js', 'utf8').replace("const S = window.ZibilyonSprite", "const S = window.ZibilyonSprite || {}"), Object.assign(ctx, pencere));
-  const m = ctx.window.ZibilyonOyun.paylasMetni({no: 42, puan: 425, derinlik: 4250, cevher: 1, karot: ['komur', 'altin', 'elmas', 'demir', 'gumus', null, 'altin']});
-  assert.equal(m, 'Zibilyon #42 ⛏️ 425 puan · -4.250 m\n⬛🟨💎🔩🥈⬜🟨 ⭐1\ntrpuzzle-zibilyon.netlify.app');
+  const m = ctx.window.ZibilyonOyun.paylasMetni({no: 42, puan: 425, derinlik: 4250, cevher: 1, karot: ['komur', 'altin', 'elmas', 'demir', 'gumus', null, 'altin'], sorular: [{}, {}, {cevap: {katman: 'elmas', cevher: true}}, {}, {}, {cevap: null}, {}]});
+  assert.equal(m, 'Zibilyon #42 ⛏️ 425 puan · -4.250 m\n⬛🟨◆🔩🥈⬜🟨 · 1 zümrüt\ntrpuzzle-zibilyon.netlify.app');
 });
 
 test('yayın paketi: dist yalnız statik dosyalar; şifreli katalog, yedek, araçlar ve testler girmez', () => {
