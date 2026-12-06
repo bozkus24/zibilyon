@@ -5,9 +5,9 @@ import {eslestir, normalize} from './eslestir.mjs';
 
 export const SORU_SAYISI = 7;
 export const SORU_BASI_DENEME = 12;
-// Katmanlar (yaygından nadire): Kömür (sıradan), Demir (fazla zekice, elle), Gümüş, Altın, Elmas; günün cevheri = diaspor.
+// Katmanlar (yaygından nadire): Kömür (sıradan), Demir (fazla zekice, elle), Gümüş, Altın, Elmas; günün cevheri = zümrüt.
 export const KATMANLAR = ['komur', 'demir', 'gumus', 'altin', 'elmas'];
-// Krillion'la aynı sayısal ölçek: Kömür 10, Demir 15, Gümüş 30, Altın 60, Elmas 85; günün cevheri (Zibilyonda bir, diaspor) her zaman 100.
+// Krillion'la aynı sayısal ölçek: Kömür 10, Demir 15, Gümüş 30, Altın 60, Elmas 85; günün cevheri (Zibilyonda bir, zümrüt) her zaman 100.
 export const PUAN = {komur: 10, demir: 15, gumus: 30, altin: 60, elmas: 85};
 // Eski şemalı kataloglar (Toprak'lı) bir basamak kaydırılarak okunur: toprak->komur, komur->demir, demir->gumus.
 const ESKI = {toprak: 'komur', komur: 'demir', demir: 'gumus'};

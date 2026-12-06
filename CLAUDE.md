@@ -8,7 +8,7 @@ Bağımsız günlük kazı oyunu (trpuzzle bağlantısı 16 Kasım 2026'da kulla
 - **Cevaplar istemciye ve public repoya düz metin girmez.** Düz veri: `.server-private/` (git dışı);
   repoda yalnız `server/catalog.enc` ve `yedek/ozel.enc` (şifreli). `.env` asla commit edilmez.
 - Veri uydurma yok. LLM kaynaklı her şey `llm` etiketli; ağ engellenirse dur ve hostu raporla.
-- **Fazla zekice (Demir) ve Zibilyonda bir (diaspor) yalnız kullanıcının seçimidir.** Claude bu iki kategoriye
+- **Fazla zekice (Demir) ve Zibilyonda bir (zümrüt) yalnız kullanıcının seçimidir.** Claude bu iki kategoriye
   kendiliğinden cevap koymaz (override/`cevher` yazmaz); yalnız öneri listesi sunar, kullanıcı "ekle" deyince uygular.
 - Özgünlük: maden teması, kendi piksel sanatı ve palet; başka oyunların adı, katmanları, görselleri kullanılmaz.
 

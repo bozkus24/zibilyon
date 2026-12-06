@@ -55,10 +55,14 @@ UYGULAMA = '''<canvas class="sahne piksel" id="sahne" role="img" aria-label="Mad
 <div class="sonuc-koseler">
   <button class="ikon-tus kose-sabit sol" id="sonuc-menu" type="button" aria-label="Menü" aria-haspopup="dialog"><img data-ikon="menu" alt=""></button>
   <button class="ikon-tus kose-sabit sag" id="sonuc-ayar" type="button" aria-label="Ayarlar" aria-haspopup="dialog"><img data-ikon="ayar" alt=""></button>
+  <button class="ikon-tus kose-sabit sag alt1" id="sonuc-ses" type="button" data-ses-tus aria-label="Ses efektleri: açık" aria-pressed="true"><img data-ikon="ses" alt=""></button>
+  <button class="ikon-tus kose-sabit sag alt2" id="sonuc-kostum" type="button" aria-label="Kostümler" aria-haspopup="dialog"><img data-ikon="kostum" alt=""></button>
 </div>
 <div id="giris" class="acilis">
   <button class="ikon-tus kose sol" id="menu-ac" type="button" aria-label="Menü" aria-haspopup="dialog"><img data-ikon="menu" alt=""></button>
   <button class="ikon-tus kose sag" id="giris-ayar" type="button" aria-label="Ayarlar" aria-haspopup="dialog"><img data-ikon="ayar" alt=""></button>
+  <button class="ikon-tus kose sag alt1" id="giris-ses" type="button" data-ses-tus aria-label="Ses efektleri: açık" aria-pressed="true"><img data-ikon="ses" alt=""></button>
+  <button class="ikon-tus kose sag alt2" id="giris-kostum" type="button" aria-label="Kostümler" aria-haspopup="dialog"><img data-ikon="kostum" alt=""></button>
   <div class="acilis-icerik">
     <div class="acilis-ust">
       <h1 class="acilis-logo">ZİBİLYON</h1>
@@ -83,7 +87,6 @@ UYGULAMA = '''<canvas class="sahne piksel" id="sahne" role="img" aria-label="Mad
       <button class="tas vurgu" id="kaz" type="submit">Kaz</button>
     </form>
     <p class="geri-bildirim" id="geri-bildirim" role="status" aria-live="polite"></p>
-    <ul class="denemeler" id="denemeler" aria-label="Denediğin cevaplar"></ul>
   </section>
 
   <section id="aciklama-ekran" class="panel gizli" aria-live="polite">
@@ -101,6 +104,11 @@ UYGULAMA = '''<canvas class="sahne piksel" id="sahne" role="img" aria-label="Mad
       <canvas class="piksel" id="bugun-tuval" role="img"></canvas>
       <p class="bugun-alt" id="bugun-alt"></p>
     </div>
+    <div class="sonuc-tuslar">
+      <button class="st-tus st-kopyala" id="kopyala" type="button">SONUCU KOPYALA</button>
+      <button class="st-tus st-paylas" id="paylas" type="button">PAYLAŞ</button>
+      <button class="st-tus st-arsiv" id="sonuc-arsiv" type="button">ARŞİV</button>
+    </div>
     <h3 class="ara-baslik">Kazı grafiği <small>uzun sütun = nadir cevap</small></h3>
     <div class="grafik" id="grafik"></div>
     <p class="sr" id="karot-sr"></p>
@@ -111,10 +119,6 @@ UYGULAMA = '''<canvas class="sahne piksel" id="sahne" role="img" aria-label="Mad
     <h3 class="ara-baslik">Seyir defteri</h3>
     <div class="istat" id="istat"></div>
     <p class="sonraki" id="sonraki"></p>
-    <div class="tuslar">
-      <button class="tas vurgu" id="paylas" type="button">Sonucu paylaş</button>
-      <button class="tas" id="sonuc-arsiv" type="button">Arşiv</button>
-    </div>
   </section>
 
   <section id="arsiv-ekran" class="panel gizli" aria-labelledby="arsiv-baslik">
@@ -135,14 +139,14 @@ UYGULAMA = '''<canvas class="sahne piksel" id="sahne" role="img" aria-label="Mad
   <p>Her gün <b>7 soru</b> gelir: “Bir meyve söyle” gibi. Her soru için <b>25 saniyen</b> var. Aklına gelen <b>tek</b> cevabı yaz, “Kaz”a bas.</p>
   <p>Cevabın ne kadar <b>nadir</b>sa o kadar derine inersin. Herkesin söyleyeceği cevaplar yüzeyde kalır, kimsenin aklına gelmeyenler elmasa ulaşır.</p>
   <table class="katman-tablo"><tbody>
-    <tr><td><span data-cevher="diaspor" data-olcek="1.5"></span></td><td><b>Zibilyonda bir</b></td><td>+1.000 m</td><td>diaspor: her soruda tek cevap, elle seçilir</td></tr>
+    <tr><td><span data-cevher="zumrut" data-olcek="1.5"></span></td><td><b>Zibilyonda bir</b></td><td>+1.000 m</td><td>zümrüt: her soruda tek cevap, elle seçilir</td></tr>
     <tr><td><span data-cevher="elmas" data-olcek="1.5"></span></td><td><b>Elmas</b></td><td>+850 m</td><td>çok derin: neredeyse kimsenin aklına gelmez</td></tr>
     <tr><td><span data-cevher="altin" data-olcek="1.5"></span></td><td><b>Altın</b></td><td>+600 m</td><td>çok nadir</td></tr>
     <tr><td><span data-cevher="gumus" data-olcek="1.5"></span></td><td><b>Gümüş</b></td><td>+300 m</td><td>nadir</td></tr>
     <tr><td><span data-cevher="demir" data-olcek="1.5"></span></td><td><b>Demir</b></td><td>+150 m</td><td>fazla zekice: “kimse bilmez” sanılan ama herkesin söylediği</td></tr>
     <tr><td><span data-cevher="komur" data-olcek="1.5"></span></td><td><b>Kömür</b></td><td>+100 m</td><td>sıradan: herkesin ilk aklına gelen</td></tr>
   </tbody></table>
-  <p>Her soruda <b>tek bir cevap</b> “Zibilyonda bir”dir: günün cevheri, maden karşılığı nadir <b>diaspor</b> taşı <span data-yildiz="2"></span>. Onu bulursan kart ışıkta renk değiştirir.</p>
+  <p>Her soruda <b>tek bir cevap</b> “Zibilyonda bir”dir: günün cevheri, maden karşılığı nadir <b>zümrüt</b> <span data-yildiz="2"></span>. Onu bulursan kart yeşil parıldar.</p>
   <p>Kabul edilmeyen cevapta süre işlemeye devam eder; tekrar deneyebilirsin. Fitil sönerse o soru 0 metre.</p>
   <p>Günde <b>tek kazı</b>: yedi sorunun derinlikleri toplanır, kusursuz gün 7.000 metrede biter.</p>
   <div class="tuslar"><button class="tas vurgu" type="button" data-kapat>Anladım</button></div>
@@ -156,6 +160,13 @@ UYGULAMA = '''<canvas class="sahne piksel" id="sahne" role="img" aria-label="Mad
     <button type="button" id="menu-istat"><img data-ikon="istatistik" alt="">İstatistikler</button>
     <button type="button" id="menu-ayar"><img data-ikon="ayar" alt="">Ayarlar ve gizlilik</button>
   </nav>
+  <div class="tuslar"><button class="tas" type="button" data-kapat>Kapat</button></div>
+</dialog>
+
+<dialog id="kostum-modal" class="kostum-modal" aria-labelledby="kostum-baslik">
+  <h2 id="kostum-baslik">Kostümler</h2>
+  <p class="kostum-alt" id="kostum-alt"></p>
+  <div class="kostum-izgara" id="kostum-izgara"></div>
   <div class="tuslar"><button class="tas" type="button" data-kapat>Kapat</button></div>
 </dialog>
 

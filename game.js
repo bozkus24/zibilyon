@@ -112,7 +112,7 @@
       },
       inisHiz(h) { if (inis) { const k = Math.min(1, h / 6); inis.f.frequency.setTargetAtTime(380 + k * 900, simdi(), .12); inis.g.gain.setTargetAtTime(.05 + k * .08, simdi(), .12); } },
       inisDur() { durdur(inis, .35); inis = null; ton(140, .28, {ses: .28, bitis: 70}); patirti(.12, {frek: 500, q: .6, ses: .08, tip: 'lowpass'}); },
-      /** Kazı kartı: katmana göre yükselen çan arpeji; günün cevheri (diaspor) pırıltılı */
+      /** Kazı kartı: katmana göre yükselen çan arpeji; günün cevheri (zümrüt) pırıltılı */
       kart(katman, gem) {
         const notalar = gem ? [523, 659, 784, 1047, 1319, 1568] : DIZI[katman] || [523];
         const ara = gem ? .075 : katman === 'demir' ? .11 : .09;
@@ -312,12 +312,15 @@
 
       // ── Yan galeriler: kuyudan açılan eski tüneller; ahşap dikmeler, ray, asılı fener ──
       // [derinlik, taraf, eşya, işçi pozu, baret rengi]
-      const GALERI = [[380, 'sol', null, 'kaz', 'beyaz'], [1150, 'sag', null, 'kaz', 'sari'], [1900, 'sol', null, 'otur', 'kirmizi'],
-        [2300, 'sag', 'vagon', 'it', 'kirmizi'], [2900, 'sol', null, 'kaz', 'mor'], [3500, 'sag', null, 'otur', 'beyaz'], [4150, 'sol', null, 'kaz', 'sari'],
-        [4800, 'sag', null, null], [5450, 'sol', 'vagon', 'it', 'beyaz'], [6150, 'sag', null, 'kaz', 'kirmizi'], [6650, 'sol', null, 'otur', 'sari']];
+      // Her işçinin bir görevi var (boş duran yok): kaz = tünel ucunda kazar; it = vagon iter;
+      // araba = el arabasını boş götürür, tünelin sonunda doldurur, dolu getirip kuyunun ağzında boşaltır.
+      // 6. alan: uzun = tünel dünyanın kenarına kadar uzanır (ekranın sonuna kadar gider)
+      const GALERI = [[380, 'sol', null, 'kaz+araba', 'beyaz'], [1150, 'sag', null, 'kaz+araba', 'sari', true], [1900, 'sol', null, 'araba', 'kirmizi'],
+        [2300, 'sag', 'vagon', 'it', 'kirmizi'], [2900, 'sol', null, 'kaz+araba', 'mor', true], [3500, 'sag', null, 'araba', 'beyaz'], [4150, 'sol', null, 'kaz', 'sari'],
+        [4800, 'sag', null, 'araba', 'mor', true], [5450, 'sol', 'vagon', 'it', 'beyaz'], [6150, 'sag', null, 'kaz+araba', 'kirmizi', true], [6650, 'sol', null, 'araba', 'sari']];
       const isciler = [];
-      for (const [m, taraf, esya, poz, renk] of GALERI) {
-        const alt = yDunya(m), ust = alt - 18, uz = Math.min(taraf === 'sol' ? KX : DW - SAG, 74);
+      for (const [m, taraf, esya, poz_, renk, uzun] of GALERI) {
+        const alt = yDunya(m), ust = alt - 18, uz = uzun ? (taraf === 'sol' ? KX : DW - SAG) : Math.min(taraf === 'sol' ? KX : DW - SAG, 74);
         if (uz < 20) continue;
         const x0 = taraf === 'sol' ? KX - uz : SAG, x1 = x0 + uz;
         x.fillStyle = 'rgba(0,0,0,.74)'; x.fillRect(x0, ust, uz, alt - ust);
@@ -336,11 +339,16 @@
         q.fillStyle = r('altin-1'); q.fillRect(fx - 1, ust + 4, 7, 5); q.fillRect(fx, ust + 3, 5, 7);   // sıcak hale
         isiklar.push({x: fx + 2, y: ust + 7, r: 20});
         if (esya === 'vagon') S.ciz(x, S.VAGON, taraf === 'sol' ? x0 + 8 : x1 - 26, alt - 14, 'vagon');   // tekerler rayın üstünde
-        if (poz) {   // işçiler her karede ciz() içinde canlandırılır; burada yalnız yerleri belirlenir
-          const sol = taraf === 'sol', y = alt - 17;
-          const px = poz === 'kaz' ? (sol ? x0 + 1 : x1 - 13) : poz === 'it' ? (sol ? x0 + 23 : x1 - 36) : (sol ? x1 - 32 : x0 + 20);
-          const ayna = poz === 'otur' ? !sol : sol;   // kazan ve iten tünelin ucuna, oturan kuyuya bakar
-          if (px >= x0 && px + 12 <= x1) { isciler.push({x: px, y, poz, renk, ayna, faz: hash(m, 3) * 1000}); isiklar.push({x: px + 6, y: y + 3, r: 9}); }
+        for (const poz of (poz_ || '').split('+').filter(Boolean)) {   // işçiler her karede ciz() içinde canlandırılır; burada yalnız yerleri belirlenir
+          const sol = taraf === 'sol', y = alt - 17, kazanVar = poz_.includes('kaz');
+          if (poz === 'araba') {
+            // yol (bileşik çizimin sol kenarı, 20 px: işçi + araba): kuyu ağzı -> tünel sonu (kazan varsa onun önü)
+            const kuyu = sol ? x1 - 21 : x0 + 1, son = sol ? x0 + (kazanVar ? 15 : 2) : x1 - 21 - (kazanVar ? 14 : 1);
+            if (Math.abs(kuyu - son) >= 8) isciler.push({poz, y, renk: renk === 'mor' ? 'sari' : 'mor', kuyu, son, sol, faz: hash(m, 7) * 20000});
+            continue;
+          }
+          const px = poz === 'kaz' ? (sol ? x0 + 1 : x1 - 13) : (sol ? x0 + 23 : x1 - 36);
+          if (px >= x0 && px + 12 <= x1) { isciler.push({x: px, y, poz, renk, ayna: sol, faz: hash(m, 3) * 1000}); isiklar.push({x: px + 6, y: y + 3, r: 9}); }
         }
       }
 
@@ -443,12 +451,36 @@
       const oy = this.ofset();
       return (this.isciler || []).some(w => w.y + oy > -14 && w.y + oy < this.satir);
     }
-    /** Tünel işçileri: kazma sallar (vuruşta kıvılcım), vagon iter, fener başında dinlenir. */
+    /** El arabacısının döngüsü: boş git -> doldur -> dolu dön -> boşalt. Dönen: {x, ayna, poz, k, dolu}. */
+    arabaDurum(w, t) {
+      const L = Math.abs(w.kuyu - w.son), YURU = L / 13 * 1000, DOLDUR = 2600, BOSALT = 1400, DONGU = 2 * YURU + DOLDUR + BOSALT;
+      const u = (t + w.faz) % DONGU, adim = Math.floor((t + w.faz) / 260) % 2;
+      const ileri = w.sol ? -1 : 1;   // tünel sonuna giden yön (sol tünelde sola)
+      if (u < YURU) return {x: Math.round(w.kuyu + ileri * L * u / YURU), ayna: w.sol, poz: 'it', k: adim, dolu: false};
+      if (u < YURU + DOLDUR) { const f = (u - YURU) / DOLDUR; return {x: w.son, ayna: w.sol, poz: 'kaz', k: Math.floor((u - YURU) / 420) % 2, dolu: f > .5, kurek: true}; }
+      const g = u - YURU - DOLDUR;
+      if (g < YURU) return {x: Math.round(w.son - ileri * L * g / YURU), ayna: !w.sol, poz: 'it', k: adim, dolu: true};
+      return {x: w.kuyu, ayna: !w.sol, poz: 'it', k: 0, dolu: g - YURU < BOSALT * .5, bosalt: true};
+    }
+    /** Tünel işçileri: kazma sallar (vuruşta kıvılcım), vagon iter, el arabasıyla taş taşır. */
     iscileriCiz(x, ox, oy) {
       const t = az.matches ? 0 : performance.now();
       for (const w of this.isciler || []) {
+        if (w.poz === 'araba') {
+          const py = w.y + oy; if (py < -14 || py > this.satir) continue;
+          const d = this.arabaDurum(w, t), px = d.x + ox;
+          const c = S.tuval(S.isciKare(d.poz, d.k, w.renk), 'isci-' + d.poz + d.k + w.renk);
+          const b = S.tuval(S.EL_ARABASI[d.dolu ? 'dolu' : 'bos'], 'araba-' + (d.dolu ? 'dolu' : 'bos'));
+          const ciz = () => { x.drawImage(c, 0, 0); x.drawImage(b, 8, 6); };
+          x.save(); if (d.ayna) { x.translate(px + 20, py); x.scale(-1, 1); } else x.translate(px, py); ciz(); x.restore();
+          if (d.bosalt && d.dolu) {   // boşaltırken arabadan taş dökülür
+            const sx = d.ayna ? px - 1 : px + 20, yon = d.ayna ? -1 : 1, f = (t >> 6) & 3;
+            x.fillStyle = S.renk('komur-2'); x.fillRect(sx + yon * f, py + 9 + f, 1, 1); x.fillStyle = S.renk('kaya-3'); x.fillRect(sx + yon * (f + 1), py + 11, 1, 1);
+          }
+          continue;
+        }
         const px = w.x + ox, py = w.y + oy; if (py < -14 || py > this.satir) continue;
-        const hiz = w.poz === 'kaz' ? 420 : w.poz === 'it' ? 300 : 700, k = Math.floor((t + w.faz) / hiz) % 2;
+        const hiz = w.poz === 'kaz' ? 420 : 300, k = Math.floor((t + w.faz) / hiz) % 2;
         const c = S.tuval(S.isciKare(w.poz, k, w.renk), 'isci-' + w.poz + k + w.renk);
         if (w.ayna) { x.save(); x.translate(px + 12, py); x.scale(-1, 1); x.drawImage(c, 0, 0); x.restore(); } else x.drawImage(c, px, py);
         if (w.poz === 'kaz' && k === 1) {                                     // vuruşta kıvılcım
@@ -728,7 +760,7 @@
     }
     /**
      * Kafes inişi: fren açılınca kısa sarsıntı -> sabit ivmeyle hızlanma (yerçekimi gibi) -> raylarda kıvılcımlı frenleme
-     * -> halatın esnemesiyle küçük bir sekme. Yol uzun, kafes hızlı: Kömür ~2,1 sn, Elmas ~4 sn, diaspor ~4,4 sn.
+     * -> halatın esnemesiyle küçük bir sekme. Yol uzun, kafes hızlı: Kömür ~2,1 sn, Elmas ~4 sn, zümrüt ~4,4 sn.
      */
     async in(hedef, sinir = 5000) {
       if (az.matches) { this.kamera = hedef; this.ciz(); return; }
@@ -923,8 +955,7 @@
     $('soru-no').textContent = (q.s + 1) + '/' + SORU + (oturum.view.mode === 'archive' ? ' · Arşiv: ' + tarihYaz(oturum.view.date) : '');
     ilerleme(oturum.view, $('ilerleme'));
     $('soru').textContent = q.metin;
-    const liste = $('denemeler'); liste.replaceChildren();
-    for (const d of (q.denemeler || []).filter(d => d.tur !== 'oneri')) { const li = document.createElement('li'); li.className = d.tur; li.textContent = buyukIlk(d.t); li.title = d.mesaj || ''; liste.append(li); }
+    // Yanlış tahminler kutunun altında listelenmez (kullanıcı kararı); geri bildirim satırı yeterli
     const girdi = $('cevap'); girdi.disabled = false; $('kaz').disabled = false;
     // Kutu yalnız yeni soruya geçerken temizlenir; yeniden çizimde oyuncunun yazdığı silinmez
     if (sonGosterilen !== q.s) { bildir(''); sonGosterilen = q.s; girdi.value = ''; }
@@ -1042,8 +1073,8 @@
     const orta = ogeYap('div', 'acik-orta');
     if (q.cevap) {
       const gem = q.cevap.cevher;
-      orta.append(cevherTuval(gem ? 'diaspor' : q.cevap.katman, 4), ogeYap('p', 'acik-katman k-' + q.cevap.katman + (gem ? ' zibilyon' : ''), gem ? 'ZİBİLYONDA BİR' : UNVAN_KAT[q.cevap.katman]),
-        ogeYap('p', 'acik-cevap', '“' + buyukIlk(q.cevap.ad) + '”'), ogeYap('p', 'acik-m', '+' + sayi(q.cevap.puan * 10) + ' m · ' + (gem ? 'Diaspor' : KAT[q.cevap.katman] + ' katmanı')),
+      orta.append(cevherTuval(gem ? 'zumrut' : q.cevap.katman, 4), ogeYap('p', 'acik-katman k-' + q.cevap.katman + (gem ? ' zibilyon' : ''), gem ? 'ZİBİLYONDA BİR' : UNVAN_KAT[q.cevap.katman]),
+        ogeYap('p', 'acik-cevap', '“' + buyukIlk(q.cevap.ad) + '”'), ogeYap('p', 'acik-m', '+' + sayi(q.cevap.puan * 10) + ' m · ' + (gem ? 'Zümrüt' : KAT[q.cevap.katman] + ' katmanı')),
         ogeYap('p', 'acik-soz', gem ? 'Zibilyonda bir kişinin aklına gelir.' : SOZ[q.cevap.katman]));
       if (gem) { const r = ogeYap('p', 'cevher-rozet'); r.append(yildiz(2), ' Günün cevherini buldun!'); orta.append(r); }
     } else {
@@ -1063,7 +1094,7 @@
   function etiketGoster(c) {
     const e = $('kazi-etiket'); e.className = 'kazi-etiket k-' + (c.cevher ? 'zibilyon' : c.katman); e.replaceChildren();
     const ust = ogeYap('span', 'ke-cevap', '“' + buyukIlk(c.ad) + '”'); if (c.cevher) ust.append(' ', yildiz(2));
-    e.append(ust, ogeYap('span', 'ke-kat', (c.cevher ? 'DİASPOR' : KAT[c.katman].toLocaleUpperCase('tr-TR')) + ' · +' + sayi(c.puan * 10) + ' m ▼'));
+    e.append(ust, ogeYap('span', 'ke-kat', (c.cevher ? 'ZÜMRÜT' : KAT[c.katman].toLocaleUpperCase('tr-TR')) + ' · +' + sayi(c.puan * 10) + ' m ▼'));
     e.hidden = false;
   }
   function etiketGizle() { $('kazi-etiket').hidden = true; }
@@ -1096,7 +1127,7 @@
         const n = .6 * puruz(xx + i * 40, yy, 2.5) + .4 * hash(xx * 7 + i * 131, yy * 3 + 17);
         x.fillStyle = S.renk(n < .55 ? ton[0] : n < .85 ? ton[1] : ton[2]); x.fillRect(sx + xx, USTB + 2 + yy, 1, 1);
       }
-      if (k) { x.drawImage(S.cevher(q.cevap.cevher ? 'diaspor' : k, 16), orta - 8, USTB + 2 + uz); S.yaz(x, String(m), ortala(m), USTB + 2 + uz + 17, 'beyaz'); }
+      if (k) { x.drawImage(S.cevher(q.cevap.cevher ? 'zumrut' : k, 16), orta - 8, USTB + 2 + uz); S.yaz(x, String(m), ortala(m), USTB + 2 + uz + 17, 'beyaz'); }
       else { x.fillStyle = S.renk('kaya-3'); x.fillRect(orta - 4, USTB + 4, 8, 1); S.yaz(x, '0', ortala(0), USTB + 7, 'ui-soluk'); }
     });
     return c;
@@ -1108,8 +1139,11 @@
   }
   function istatistikIsle(v) {
     if (v.mode !== 'daily' || kayit.islendi) return;
-    const s = istatistik();
+    const s = istatistik(), onceki = Math.max(s.enIyi, s.seri);
     s.oynanan++; s.seri = s.sonTarih && gunFarki(s.sonTarih, v.date) === 1 ? s.seri + 1 : 1; s.enIyi = Math.max(s.enIyi, s.seri);
+    // Seri bir kostüm eşiğini ilk kez geçtiyse haber ver (kostüm kalıcı olarak kazanılır)
+    const yeni = window.ZibilyonKazim ? Object.values(window.ZibilyonKazim.KOSTUMLER).find(k => k.seri > onceki && k.seri <= s.enIyi) : null;
+    if (yeni) setTimeout(() => toast('Yeni kostüm kazandın: ' + yeni.ad + '! Menü → Kostümler'), 1200);
     s.sonTarih = v.date; s.enDerin = Math.max(s.enDerin, v.derinlik); s.cevher += v.cevher; s.toplam += v.derinlik;
     for (const t of v.karot) if (t) s.katman[t]++;
     try { localStorage.setItem('zibilyon.istatistik', JSON.stringify(s)); } catch { /* yok say */ }
@@ -1208,7 +1242,7 @@
       const a = q.aciklama || {}, cevher = a.cevher;
       sm.className = 'd-kutu' + (q.cevap ? ' k-' + q.cevap.katman : ' bos');
       const bos = ogeYap('span', 'd-bos'); bos.append(S.svg(S.CARPI, 2));
-      sm.append(ogeYap('span', 'd-no', String(q.s + 1)), q.cevap ? cevherTuval(q.cevap.cevher ? 'diaspor' : q.cevap.katman, 1.5) : bos);
+      sm.append(ogeYap('span', 'd-no', String(q.s + 1)), q.cevap ? cevherTuval(q.cevap.cevher ? 'zumrut' : q.cevap.katman, 1.5) : bos);
       const orta = ogeYap('span', 'd-orta');
       const cv = ogeYap('b', 'd-cevap', q.cevap ? buyukIlk(q.cevap.ad) : 'Boş kazı'); if (q.cevap && q.cevap.cevher) cv.append(' ', yildiz(2));
       orta.append(ogeYap('small', 'd-soru', q.metin), cv,
@@ -1242,7 +1276,7 @@
         adEl.append(ust1);
         if (gem) adEl.append(ogeYap('small', 'dg-not', 'Zibilyonda bir · günün cevheri'));
         else if (q.cevap && ad === q.cevap.ad) adEl.append(ogeYap('small', 'dg-not', 'Senin cevabın'));
-        satir.append(cevherTuval(gem ? 'diaspor' : k, 1.25), adEl, ogeYap('span', 'dg-m', '+' + sayi((pu || PUAN[k]) * 10)));
+        satir.append(cevherTuval(gem ? 'zumrut' : k, 1.25), adEl, ogeYap('span', 'dg-m', '+' + sayi((pu || PUAN[k]) * 10)));
         liste.append(satir);
       }
       const yok = ogeYap('li', 'dg-bos', 'Bu aramayla eşleşen cevap yok.'); yok.hidden = true;
@@ -1264,10 +1298,11 @@
     $('istat').innerHTML = [['Seri', s.seri], ['Oynanan', s.oynanan], ['Ort.', sayi(ortPuan)], ['En iyi', sayi(Math.round(s.enDerin / 10))]]
       .map(([a, b]) => '<span><small>' + a.toLocaleUpperCase('tr-TR') + '</small> <b>' + G.escape(b) + '</b></span>').join('<i aria-hidden="true">·</i>');
     sonrakiYaz();
-    $('paylas').onclick = async () => {
-      const m = paylasMetni(v);
-      if (navigator.share) { try { await navigator.share({text: m}); return; } catch (e) { if (e.name === 'AbortError') return; } }
-      try { await navigator.clipboard.writeText(m); toast('Sonuç panoya kopyalandı'); } catch { toast('Kopyalanamadı'); }
+    const kopyala = async () => { try { await navigator.clipboard.writeText(paylasMetni(v)); toast('Sonuç panoya kopyalandı'); } catch { toast('Kopyalanamadı'); } };
+    $('kopyala').onclick = kopyala;
+    $('paylas').onclick = async () => {   // paylaşım penceresi yoksa panoya kopyalar
+      if (navigator.share) { try { await navigator.share({text: paylasMetni(v)}); return; } catch (e) { if (e.name === 'AbortError') return; } }
+      kopyala();
     };
     sahne.kademeKapat(); sahne.kamera = 0; sahne.durum = 'sevinc'; sahne.ciz();
   }
@@ -1299,6 +1334,43 @@
     }
   }
 
+  // ── Kostümler: en iyi seriyle kazanılır; kazanılan kostüm kalıcıdır, seçim ayarlarda saklanır ──
+  const KZ = window.ZibilyonKazim;
+  const enIyiSeri = () => { const s = istatistik(); return Math.max(s.enIyi, s.seri); };
+  const kostumAcik = id => !!(KZ && KZ.KOSTUMLER[id] && KZ.KOSTUMLER[id].seri <= enIyiSeri());
+  function kostumUygula() {
+    if (!sahne || !sahne.kz) return;
+    const id = ayarlar().kostum; sahne.kz.kostum(kostumAcik(id) ? id : 'madenci'); sahne.ciz();
+  }
+  function kostumDoldur() {
+    if (!KZ) return;
+    const seri = enIyiSeri(), giyili = kostumAcik(ayarlar().kostum) ? ayarlar().kostum : 'madenci';
+    $('kostum-alt').textContent = 'En iyi serin: ' + seri + ' gün. Kazandığın bir kostüme dokunup giy.';
+    const iz = $('kostum-izgara'); iz.replaceChildren();
+    for (const id of KZ.SIRA) {
+      const k = KZ.KOSTUMLER[id], acik = kostumAcik(id);
+      const b = ogeYap('button', 'kostum-kart' + (id === giyili ? ' giyili' : '') + (acik ? '' : ' kilitli')); b.type = 'button'; b.disabled = !acik;
+      b.setAttribute('aria-pressed', String(id === giyili));
+      const c = KZ.kare(id, 'bekle', 0); c.className = 'kostum-resim';   // kazanılmamış da görünür (kullanılamaz)
+      if (k.parilti) c.style.filter = `drop-shadow(0 0 6px ${k.parilti})`;
+      const durum = ogeYap('span', 'kostum-durum', id === giyili ? 'Giyiliyor' : acik ? (k.seri ? 'Kazanıldı' : 'Başlangıç') : k.seri + ' günlük seri');
+      if (!acik) durum.prepend(S.svg(S.KILIT, 2, 'kilit'), ' ');
+      b.append(c, ogeYap('span', 'kostum-ad', k.ad), durum);
+      b.setAttribute('aria-label', k.ad + ', ' + (acik ? (id === giyili ? 'giyiliyor' : 'kazanıldı, giymek için dokun') : k.seri + ' günlük seriyle açılır'));
+      if (acik) b.addEventListener('click', () => { ayarYaz({kostum: id}); kostumUygula(); Ses.dugme(); kostumDoldur(); });
+      iz.append(b);
+    }
+  }
+
+  /** Köşedeki ses tuşları: ikon ve erişilebilir ad ayara göre */
+  function sesTusGuncelle() {
+    const acik = ayarlar().ses !== false;
+    document.querySelectorAll('[data-ses-tus]').forEach(b => {
+      b.setAttribute('aria-pressed', String(acik)); b.setAttribute('aria-label', 'Ses efektleri: ' + (acik ? 'açık (kapatmak için dokun)' : 'kapalı (açmak için dokun)'));
+      const img = b.querySelector('img'); img.dataset.ikon = acik ? 'ses' : 'sessiz'; img.src = S.png(S.IKONLAR[img.dataset.ikon], 3);
+    });
+  }
+
   // ── Ayarlar ve yardım ──
   function ayarAc() {
     document.querySelectorAll('[data-tema]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.tema === tema())));
@@ -1318,7 +1390,7 @@
 
   // ── Başlat ──
   function kur() {
-    sahne = new Sahne($('sahne')); fitil = new Fitil($('fitil-tuval'));
+    sahne = new Sahne($('sahne')); kostumUygula(); fitil = new Fitil($('fitil-tuval'));
     // Oyun sürerken kopyalama, kesme, sağ tık / uzun basma menüsü, seçim ve sürükleme kapalı (cevap kutusu hariç).
     // Kilit goster() içinde açılıp kapanır; oyun bitince serbest. Paylaş tuşu panoya kendi metnini yazar.
     const yaziAlani = e => e.target instanceof Element && e.target.closest('input,textarea');
@@ -1344,7 +1416,7 @@
     document.querySelectorAll('dialog').forEach(d => d.addEventListener('close', () => setTimeout(hazirDene, 0)));
     document.addEventListener('zibilyon:basla', () => setTimeout(hazirDene, 0));
     document.querySelectorAll('[data-tema]').forEach(b => b.addEventListener('click', () => { ayarYaz({tema: b.dataset.tema}); temaUygula(); ayarAc(); }));
-    document.querySelectorAll('[data-ses]').forEach(b => b.addEventListener('click', () => { ayarYaz({ses: b.dataset.ses === 'acik'}); if (b.dataset.ses === 'acik') { Ses.uyandir(); Ses.dugme(); } else Ses.sustur(); ayarAc(); }));
+    document.querySelectorAll('[data-ses]').forEach(b => b.addEventListener('click', () => { ayarYaz({ses: b.dataset.ses === 'acik'}); if (b.dataset.ses === 'acik') { Ses.uyandir(); Ses.dugme(); } else Ses.sustur(); ayarAc(); sesTusGuncelle(); }));
     // Mobil: sanal klavye açılınca giriş kutusu görünür kalsın
     // Mobil: sanal klavye açılınca alt panel klavyenin üstüne çıkar
     if (window.visualViewport) {
@@ -1358,7 +1430,7 @@
       visualViewport.addEventListener('resize', klavye); visualViewport.addEventListener('scroll', klavye);
     }
     addEventListener('pageshow', e => { if (e.persisted && oturum) ciz(); });
-    if (!ayarlar().yardimGoruldu && !location.hash) { /* ilk ziyaret: nasıl oynanır, giriş ekranından sonra */ document.addEventListener('zibilyon:basla', () => { $('yardim-modal').showModal(); ayarYaz({yardimGoruldu: true}); }, {once: true}); }
+    // "Nasıl oynanır" kendiliğinden açılmaz (kullanıcı kararı); menüden açılır.
     const girisiKapat = () => { $('giris').hidden = true; $('giris').classList.remove('kapaniyor'); document.documentElement.classList.remove('giris-acik'); sahne.giris = false; sahne.ciz(); };
     $('giris-basla').addEventListener('click', async () => {
       Ses.uyandir(); Ses.dugme();
@@ -1374,6 +1446,14 @@
     $('giris-yardim').addEventListener('click', () => menudenAc($('yardim-modal')));
     $('giris-arsiv').addEventListener('click', () => { $('menu-modal').close(); girisiKapat(); arsiv(); });
     $('menu-istat').addEventListener('click', () => { istatistikDoldur(); menudenAc($('istat-modal')); });
+    const kostumAc = () => { kostumDoldur(); if (!$('kostum-modal').open) $('kostum-modal').showModal(); };
+    $('sonuc-kostum').addEventListener('click', kostumAc); $('giris-kostum').addEventListener('click', kostumAc);
+    document.querySelectorAll('[data-ses-tus]').forEach(b => b.addEventListener('click', () => {
+      const ac = ayarlar().ses === false; ayarYaz({ses: ac});
+      if (ac) { Ses.uyandir(); Ses.dugme(); } else Ses.sustur();
+      sesTusGuncelle(); toast(ac ? 'Ses efektleri açık' : 'Ses efektleri kapalı');
+    }));
+    sesTusGuncelle();
     $('menu-ayar').addEventListener('click', () => { $('menu-modal').close(); ayarAc(); });
     // Menü penceresi: dışına tıklayınca kapanır
     $('menu-modal').addEventListener('click', e => { if (e.target === $('menu-modal')) $('menu-modal').close(); });

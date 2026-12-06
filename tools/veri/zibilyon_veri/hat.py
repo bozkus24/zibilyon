@@ -18,7 +18,7 @@ from . import kaynaklar as K
 from .istatistik import medyan, spearman, yuzdelik
 from .normalize import bosluksuz, derle, katla, kucuk_tr, normalize
 
-# Yaygından nadire. Demir "fazla zekice"dir (Krillion: Too Clever), yalnız editör seçer. Günün cevheri: diaspor (100).
+# Yaygından nadire. Demir "fazla zekice"dir (Krillion: Too Clever), yalnız editör seçer. Günün cevheri: zümrüt (100).
 KATMANLAR = ["komur", "demir", "gumus", "altin", "elmas"]
 KATMAN_AD = {"komur": "Kömür", "demir": "Demir", "gumus": "Gümüş", "altin": "Altın", "elmas": "Elmas"}
 PUAN = {"komur": 10, "demir": 15, "gumus": 30, "altin": 60, "elmas": 85}  # günün cevheri: 100 (sunucu)

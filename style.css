@@ -19,7 +19,7 @@
   --px-ten-2:#c0805c;--px-baret-2:#b5850f;--px-tulum-2:#1d3c6a;--px-tulum-3:#5a8ad0;
   --px-mor-1:#3a1d5c;--px-mor-2:#8246c4;--px-mor-3:#d4a6ff;--px-zumrut:#2fc47a;
   --px-gumus-1:#5b6270;--px-gumus-2:#a8b0bd;--px-gumus-3:#eef2f7;
-  --px-diaspor-1:#4e5226;--px-diaspor-2:#b3a65a;--px-diaspor-3:#f2dba6;--px-diaspor-4:#e8a2b8;
+  --px-zumrut-1:#0d4a32;--px-zumrut-2:#1d8a52;--px-zumrut-3:#45c97a;--px-zumrut-4:#b8f5cf;   /* günün cevheri: zümrüt */
   --px-siyah:#0a090c;--px-beyaz:#f4efe6;--px-kum:#e3d9c8;
   /* Arayüz takma adları */
   --px-ui-zemin:var(--px-kaya-1);--px-ui-panel:var(--px-kaya-2);--px-ui-cizgi:var(--px-kaya-3);
@@ -81,8 +81,8 @@ html:not([data-theme="light"]) .ikon-tus img{filter:invert(1)}
 html.oyunda:not(.giris-acik) .hud{display:block}
 .hud-kutu{position:fixed;z-index:15;top:max(12px,env(safe-area-inset-top,0px));min-width:96px;padding:6px 12px 8px;display:flex;flex-direction:column;gap:3px;
   background:rgb(10 9 12/.72);border:2px solid rgb(255 255 255/.16);box-shadow:0 4px 0 var(--px-siyah);pointer-events:none}
-.hud-kutu.sol{left:max(12px,env(safe-area-inset-left,0px))}
-.hud-kutu.sag{right:max(12px,env(safe-area-inset-right,0px));text-align:right}
+.hud-kutu.sol{left:calc(max(14px,env(safe-area-inset-left,0px)) + 54px)}   /* köşe tuşunun yanında */
+.hud-kutu.sag{right:calc(max(14px,env(safe-area-inset-right,0px)) + 54px);text-align:right}
 .hud-kutu small{font:400 13px/1 var(--font-piksel);letter-spacing:2px;color:#d2c9be}
 .hud-kutu b{font:400 26px/1 var(--font-piksel);color:var(--px-altin-3);text-shadow:2px 2px 0 var(--px-siyah)}
 .hud-kutu.sag b{color:var(--px-beyaz)}
@@ -110,26 +110,33 @@ html.oyunda #oyun-ekran .soru-ust .derinlik{display:none}   /* derinlik artık k
 #oyun.acik #aciklama-ekran .acik-katman.k-elmas{color:var(--px-elmas-3);animation:parla 1.2s steps(2) infinite}
 @keyframes parla{50%{text-shadow:3px 3px 0 var(--px-siyah),0 0 14px var(--px-elmas-2)}}
 /* Zibilyonda bir: her sorunun tek cevabı (günün cevheri); katman renginden bağımsız, kor gibi parlar */
-#oyun.acik #aciklama-ekran .acik-katman.zibilyon{color:var(--px-diaspor-3);animation:parla-z 1.1s steps(2) infinite}
-@keyframes parla-z{50%{color:var(--px-diaspor-4);text-shadow:3px 3px 0 var(--px-siyah),0 0 18px var(--px-diaspor-2)}}   /* diaspor: ışıkta renk değiştirir */
+#oyun.acik #aciklama-ekran .acik-katman.zibilyon{color:var(--px-zumrut-3);animation:parla-z 1.1s steps(2) infinite}
+@keyframes parla-z{50%{color:var(--px-zumrut-4);text-shadow:3px 3px 0 var(--px-siyah),0 0 18px var(--px-zumrut-2)}}   /* zümrüt: yeşil parıltı */
 #oyun.acik #aciklama-ekran .soru-ust{justify-content:center;gap:16px}
 /* kart açıkken kademe çizgileri ve kenar notları kartın arkasına karışmasın; derinlik cetveli kalır */
 html:has(#oyun.acik) .kademe,html:has(#oyun.acik) .c-not{display:none}
 /* Sonuç: sahnenin üstünde tam ekran, yarı saydam katman; içerik ortada tek sütun, sayfa gibi kayar */
 /* Sonuç: arka perde yok; sahnenin ortasında yarı saydam, kendi içinde kayan bir panel */
-#oyun.tam{top:0;right:0;bottom:0;left:0;transform:none;width:auto;max-height:none;padding:12px;display:flex;align-items:center;justify-content:center;overflow:hidden;pointer-events:none}
+#oyun.tam{top:0;right:0;bottom:0;left:0;transform:none;width:auto;max-height:none;padding:12px;display:flex;align-items:center;justify-content:center;overflow:hidden;pointer-events:none;
+  background:rgb(10 9 12/.68)}   /* yarı saydam perde tüm ekranı kaplar; sonuçlar ortada */
 #oyun.tam>#sonuc-ekran{pointer-events:auto;width:min(640px,100%);max-height:min(88vh,calc(100% - 8px));overflow-y:auto;overscroll-behavior:contain;box-sizing:border-box;margin:0;
-  padding:14px 18px 22px;border:2px solid rgb(255 255 255/.14);box-shadow:none;background:rgb(10 9 12/.62);color:var(--px-beyaz);text-shadow:1px 1px 0 rgb(0 0 0/.55);
+  padding:14px 18px 22px;border:0;box-shadow:none;background:transparent;color:var(--px-beyaz);text-shadow:1px 1px 0 rgb(0 0 0/.55);
   --px-ui-metin:var(--px-beyaz);--px-ui-soluk:#d2c9be;--px-ui-zemin:rgb(0 0 0/.3);--px-ui-cizgi:rgb(255 255 255/.16);--px-ui-vurgu-metin:#ffe27a;--px-ui-tus:rgb(255 255 255/.1)}
 #oyun.tam>#sonuc-ekran::before,#oyun.tam>#sonuc-ekran::after{display:none}
+#oyun.tam>#sonuc-ekran{scrollbar-width:none}
+#oyun.tam>#sonuc-ekran::-webkit-scrollbar{display:none}   /* sonuç ekranında kaydırma çubuğu görünmez */
 #oyun.tam>#sonuc-ekran .tas:not(.vurgu){color:var(--px-beyaz)}
-.sonuc-ust{margin:0 0 6px;text-transform:uppercase;letter-spacing:2px;text-align:center}
+.sonuc-ust{margin:0 0 6px;text-transform:uppercase;letter-spacing:2px}
 /* Sonuç ekranında menü ve ayarlar panelin dışında, ekran köşelerinde (girişteki gibi) */
 .sonuc-koseler{display:none}
-html:has(#oyun.tam) .sonuc-koseler{display:block}
+html:has(#oyun.tam) .sonuc-koseler,html.oyunda:not(.giris-acik) .sonuc-koseler{display:block}   /* menü ve ayarlar oyun sırasında da köşede */
 .kose-sabit{position:fixed;z-index:20;top:max(14px,env(safe-area-inset-top,0px));width:44px;height:44px;background:var(--px-ui-panel);box-shadow:0 4px 0 var(--px-siyah)}
 .kose-sabit.sol{left:max(14px,env(safe-area-inset-left,0px))}
 .kose-sabit.sag{right:max(14px,env(safe-area-inset-right,0px))}
+/* sağ sütun: ayarlar, altında ses, onun altında kostümler */
+.kose-sabit.alt1,.kose.alt1{top:calc(max(14px,env(safe-area-inset-top,0px)) + 54px)}
+.kose-sabit.alt2,.kose.alt2{top:calc(max(14px,env(safe-area-inset-top,0px)) + 108px)}
+.kose-sabit img[data-ikon="kostum"],.kose img[data-ikon="kostum"]{width:24px;height:15px}
 .kose-sabit img{width:24px;height:15px}
 .kose-sabit img[data-ikon="ayar"]{width:22px;height:22px}
 @media (max-width:760px){#oyun.tam{padding-top:max(68px,calc(env(safe-area-inset-top,0px) + 68px))}}   /* dar ekranda panel köşe tuşlarının altında başlar */
@@ -160,7 +167,7 @@ html:has(#oyun.tam) .sonuc-koseler{display:block}
 .k-toprak{color:var(--px-toprak-3);--kr:var(--px-toprak-3)}.k-komur{color:var(--px-komur-3);--kr:var(--px-komur-3)}.k-demir{color:var(--px-demir-3);--kr:var(--px-demir-3)}
 .k-altin{color:var(--px-altin-3);--kr:var(--px-altin-3)}.k-elmas{color:var(--px-elmas-3);--kr:var(--px-elmas-3)}
 .k-gumus{color:var(--px-gumus-3);--kr:var(--px-gumus-3)}
-.k-zibilyon{color:var(--px-diaspor-3);--kr:var(--px-diaspor-4)}
+.k-zibilyon{color:var(--px-zumrut-3);--kr:var(--px-zumrut-3)}
 
 /* Yedi soruluk ilerleme şeridi */
 .ilerleme{display:inline-flex;gap:4px;align-self:center}
@@ -251,9 +258,9 @@ html.klavye-acik .denemeler{flex-wrap:nowrap;overflow:hidden;margin-top:4px;mask
 .bugun{display:grid;gap:6px;margin:10px 0 4px}
 .bugun[hidden]{display:none}
 .bugun-yuzde{margin:0;font:400 26px/1.15 var(--font-piksel);color:var(--px-ui-vurgu-metin)}
-.bugun canvas{display:block;width:100%;max-width:444px;height:auto;border:2px solid var(--px-ui-cizgi)}
+.bugun canvas{display:block;width:100%;height:auto;box-sizing:border-box;border:2px solid var(--px-ui-cizgi)}
 .bugun-alt{margin:0;font-size:13px;color:var(--px-ui-soluk)}
-.grafik canvas{display:block;width:100%;max-width:432px;height:auto;border:2px solid var(--px-ui-cizgi)}
+.grafik canvas{display:block;width:100%;height:auto;box-sizing:border-box;border:2px solid var(--px-ui-cizgi)}   /* panel genişliğini tam doldurur */
 .unvan-tablo{width:100%;border-collapse:collapse;font-size:14px;color:inherit}
 .unvan-tablo td{padding:7px 6px;border-bottom:1px solid var(--px-ui-cizgi);vertical-align:top}
 .unvan-tablo td:first-child{white-space:nowrap;font:400 17px/1.1 var(--font-piksel);color:var(--px-ui-soluk)}
@@ -398,3 +405,36 @@ html:not([data-theme="light"]) .menu-liste img{filter:invert(1)}
 
 .sifirla-onay{border:2px solid var(--px-ui-hata);padding:10px 12px;margin:8px 0}
 .sifirla-onay p{margin:0 0 8px}
+
+/* Kostümler: kart ızgarası; kazanılmamış kostüm koyu siluet */
+.kostum-modal{width:min(760px,calc(100% - 24px))}
+.kostum-alt{margin:0 0 12px;color:var(--px-ui-soluk);font-size:14px}
+.kostum-izgara{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;max-height:min(62vh,560px);overflow-y:auto}
+.kostum-kart{display:flex;flex-direction:column;align-items:center;gap:8px;padding:16px 10px 14px;background:var(--px-ui-zemin);border:2px solid var(--px-ui-cizgi);
+  color:var(--px-ui-metin);cursor:pointer;font:inherit}
+.kostum-kart:hover:not(:disabled){border-color:var(--px-ui-soluk)}
+.kostum-kart.giyili{border-color:var(--px-ui-vurgu);box-shadow:inset 0 0 0 1px var(--px-ui-vurgu)}
+.kostum-kart:disabled{cursor:default}
+.kostum-resim{width:64px;height:104px;image-rendering:pixelated}
+.kostum-kart.kilitli .kostum-resim{opacity:.85}
+.kostum-kart.kilitli{cursor:not-allowed}
+.kostum-ad{font:400 19px/1.1 var(--font-piksel);letter-spacing:.5px;text-align:center}
+.kostum-durum{font:400 15px/1 var(--font-piksel);color:var(--px-ui-soluk)}
+.kostum-kart.giyili .kostum-durum{color:var(--px-ui-vurgu-metin)}
+.kostum-kart:not(.kilitli):not(.giyili) .kostum-durum{color:var(--px-zumrut-3)}
+
+/* Sonuç ekranı: panel sayfanın ortasında, içerik sola hizalı */
+/* Sonuç tuşları: kopyala (altın) + paylaş (koyu) üstte, arşiv (zümrüt) altta tam genişlik */
+.sonuc-tuslar{display:grid;grid-template-columns:1fr auto;gap:10px;margin:16px 0 6px}
+.st-tus{font:400 clamp(16px,4.6vw,21px)/1 var(--font-piksel);letter-spacing:clamp(1px,.7vw,3px);padding:17px clamp(10px,3vw,18px);border:2px solid;cursor:pointer;white-space:nowrap;
+  box-shadow:0 4px 0 var(--px-siyah);text-shadow:none}
+.st-tus:active{transform:translateY(2px);box-shadow:0 2px 0 var(--px-siyah)}
+.st-tus:focus-visible{outline:none;filter:brightness(1.12)}
+.st-kopyala{background:var(--px-altin-2);border-color:var(--px-altin-3);color:var(--px-siyah)}
+.st-paylas{background:rgb(0 0 0/.35);border-color:rgb(255 255 255/.28);color:var(--px-beyaz);min-width:6.5em}
+.st-paylas::after{content:"_";animation:imlec 1s steps(1) infinite}
+@keyframes imlec{50%{opacity:0}}
+.st-arsiv{grid-column:1/-1;background:var(--px-zumrut-3);border-color:var(--px-zumrut-4);color:var(--px-siyah)}
+@media (hover:hover){.st-tus:hover{filter:brightness(1.08)}}
+@media (prefers-reduced-motion:reduce){.st-paylas::after{animation:none}}
+.kostum-durum .kilit{vertical-align:-1px}

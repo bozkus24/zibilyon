@@ -362,6 +362,11 @@
       '............', '............', '..SSSS......', '.SBBBzS.....', 'SCCCCCCS....', '.STTTTS.....',
       '.STSSSS..S..', '..STDS..SoS.', '.SFUUESTSzS.', 'SFUUUUES.S..', 'SwwwwwwS....', 'SvSvvSvS....', 'SvvvvvvS....']]
   };
+  // El arabası (12x7): işçinin önünde, sapları ellerinde; tekerlek önde. Boş ve dolu (kömür + altın parçası).
+  const EL_ARABASI = {
+    bos: ['vv..........', '.vv.........', '..vSSSSSSSS.', '..vSeeeeeeS.', '...SfffffS..', '...v..SSS...', '...v..SfS...'],
+    dolu: ['vv..........', '.vv.ghohg...', '..vShhgohhS.', '..vSghhhgoS.', '...SfffffS..', '...v..SSS...', '...v..SfS...']
+  };
   // Baret renkleri: sarı (B/C), kırmızı (k/j), beyaz (W/f), mor (N/M)
   const BARET = {sari: ['B', 'C'], kirmizi: ['k', 'j'], beyaz: ['W', 'f'], mor: ['N', 'M']};
   function isciKare(poz, k, renk) {
@@ -393,7 +398,17 @@
     '+': ['...', '.S.', 'SSS', '.S.', '...'], '-': ['...', '...', 'SSS', '...', '...']
   };
 
-  const IKONLAR = { menu: [
+  const KILIT = ['..fff..', '.f...f.', '.f...f.', 'nnnnnnn', 'nnnSnnn', 'nnnSnnn', 'nnnnnnn'];   // 7x7 kilit (kazanılmamış kostüm)
+  const IKONLAR = { ses: [      // hoparlör + ses dalgaları
+      '.....S......S...', '....SS...S...S..', 'SSSSSS....S..S..', 'SSSSSS....S...S.', 'SSSSSS....S...S.',
+      'SSSSSS....S...S.', 'SSSSSS....S..S..', '....SS...S...S..', '.....S......S...', '................'],
+    sessiz: [                   // hoparlör + çarpı
+      '.....S..........', '....SS..........', 'SSSSSS..S...S...', 'SSSSSS...S.S....', 'SSSSSS....S.....',
+      'SSSSSS...S.S....', 'SSSSSS..S...S...', '....SS..........', '.....S..........', '................'],
+    kostum: [   // tişört (kostümler)
+      '...SSSS..SSSS...', '.SSSSSSSSSSSSSS.', 'SSSSSSSSSSSSSSSS', 'SSSSSSSSSSSSSSSS', 'SSS.SSSSSSSS.SSS',
+      '....SSSSSSSS....', '....SSSSSSSS....', '....SSSSSSSS....', '....SSSSSSSS....', '................'],
+    menu: [
       '................', '..SSSSSSSSSSSS..', '..SSSSSSSSSSSS..', '................', '..SSSSSSSSSSSS..',
       '..SSSSSSSSSSSS..', '................', '..SSSSSSSSSSSS..', '..SSSSSSSSSSSS..', '................'],
     arsiv: [
@@ -525,8 +540,10 @@
         if (g > .62) { const v = isik(H, i, j) + (g - .62) * 2; p(i, j, v > 1 ? 'beyaz' : v > .75 ? 'gumus-3' : v > .45 ? 'gumus-2' : 'gumus-1'); }
       }
       for (const [i, j] of [[11, 10], [12, 10], [19, 13], [14, 19], [22, 18]]) if (doluMu[j * N + i]) p(i, j, 'beyaz');
-    } else if (tur === 'diaspor') {
-      // diaspor (zultanit): uzun, prizmatik, ışığa göre renk değiştiren kristal; zeytin yeşili -> şampanya -> pembe
+    } else if (tur === 'zumrut') {
+      // zümrüt: gri şist kayaç üstünde altıgen, düz tepeli yeşil beril prizmaları; ışık sol üstten
+      const Hk = topak(N, 16, 27, 12, 4, 91, .3);
+      rampa(Hk, ['kaya-1', 'kaya-1', 'kaya-2', 'kaya-2', 'kaya-3']);
       const tri = (a, b, d, t) => {
         const [x0, y0] = a, [x1, y1] = b, [x2, y2] = d, A = (x1 - x0) * (y2 - y0) - (x2 - x0) * (y1 - y0);
         for (let j = Math.floor(Math.min(y0, y1, y2)); j <= Math.ceil(Math.max(y0, y1, y2)); j++) for (let i = Math.floor(Math.min(x0, x1, x2)); i <= Math.ceil(Math.max(x0, x1, x2)); i++) {
@@ -540,9 +557,10 @@
         tri(L, M, Lb, tonlar[0]); tri(M, Mb, Lb, tonlar[0]); tri(M, R, Mb, tonlar[1]); tri(R, Rb, Mb, tonlar[1]);
         tri(L, T, M, tonlar[2]); tri(T, R, M, tonlar[3]);
       };
-      kristal(11, 27, 9, 3.2, -1, ['diaspor-2', 'diaspor-1', 'diaspor-3', 'diaspor-2']);
-      kristal(20, 28, 5, 3.6, 1, ['diaspor-3', 'diaspor-2', 'beyaz', 'diaspor-4']);
-      kristal(15.5, 29, 13, 2.6, 0, ['diaspor-4', 'diaspor-2', 'diaspor-3', 'diaspor-4']);
+      // tonlar: [sol yüz, ön yüz, tepe sol, tepe sağ]; zumrut-1 koyu -> zumrut-4 parlama
+      kristal(11, 26, 9, 3.2, -1, ['zumrut-2', 'zumrut-1', 'zumrut-3', 'zumrut-2']);
+      kristal(20, 27, 6, 3.6, 1, ['zumrut-3', 'zumrut-2', 'zumrut-4', 'zumrut-3']);
+      kristal(15.5, 28, 13, 2.6, 0, ['zumrut-3', 'zumrut-1', 'zumrut-4', 'zumrut-2']);
       for (const [i, j] of [[19, 9], [20, 10], [10, 13]]) if (doluMu[j * N + i]) p(i, j, 'beyaz');
       for (const [i, j] of [[25, 5], [26, 4], [24, 4], [25, 3], [25, 4]]) p(i, j, 'beyaz');   // pırıltı
     } else if (tur === 'altin') {
@@ -638,8 +656,8 @@
 
   root.ZibilyonSprite = Object.freeze({
     PALET, CEVHER, DINAMIT, KIVILCIM, KAFES, KAFES_ON, IKONLAR, GOVDE, KAZI, RAKAM,
-    MERDIVEN, SARKIT, KRISTAL, VAGON, CIM_TUTAM, KULUBE, KULUBE_GUNDUZ, MAKARA, YIGIN, FENER, FOSIL, KEMIK, KULCE, ISCI, isciKare, AMETIST, CICEK,
-    renk, tuval, ciz, kazim, yaz, cevher, svg, YILDIZ, CARPI,
+    MERDIVEN, SARKIT, KRISTAL, VAGON, EL_ARABASI, CIM_TUTAM, KULUBE, KULUBE_GUNDUZ, MAKARA, YIGIN, FENER, FOSIL, KEMIK, KULCE, ISCI, isciKare, AMETIST, CICEK,
+    renk, tuval, ciz, kazim, yaz, cevher, svg, YILDIZ, CARPI, KILIT,
     temaDegisti() { onbellek = new Map(); },
     /** Statik ikon: harita -> data URL (ölçekli, bulanıklık yok). */
     png(harita, olcek = 4) {
