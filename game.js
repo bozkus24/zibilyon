@@ -2,7 +2,7 @@
    sunucu yalnız biten sorunun cevabını ve açıklamasını döner. Süre istemcide tutulur. */
 (function () {
   'use strict';
-  const BASLANGIC = '2026-12-01';      // Zibilyon #1 (sunucu kataloğuyla aynı)
+  const BASLANGIC = '2026-12-06';      // Zibilyon #1 = açılış günü (sunucu kataloğunun baslangic'iyle AYNI olmalı)
   const SURE = 25;                     // saniye
   const HAZIRLIK = 3;                  // soru gelince fitil yanmadan önce okuma süresi (saniye); kutu bu sırada da yazmaya açık
   const SORU = 7, MAX_DERINLIK = 7000;

@@ -69,3 +69,18 @@ test('depo yoksa oyun yine çalışır; okuma 503 döner', async () => {
   const r = await httpHandler(new Request('http://localhost/api/game', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({action: 'istatistik', game: 'zibilyon'})}), svc);
   assert.equal(r.status, 503);
 });
+
+test('sayaç artırılamazsa oyun kaybolmaz: takılı işaret sonra bir kez sayılır, iki kez sayılmaz', async () => {
+  const asil = bellekDeposu(); let bozuk = true, saat = 1e6;
+  const depo = {oku: a => asil.oku(a), yaz: (a, d, k) => (bozuk && a.startsWith('dagilim/')) ? Promise.reject(new Error('depo hatası')) : asil.yaz(a, d, k)};
+  const ist = createIstatistik({depo, onbellekMs: 0, simdi: () => saat});
+  const oyun = {id: 'x1', tarih: '2026-11-08', derinlik: 600};
+  await assert.rejects(ist.kaydet(oyun));                 // sayaç yazılamadı; işaret "bekliyor"da kaldı
+  bozuk = false;
+  assert.equal((await ist.kaydet(oyun)).toplam, 0);       // hemen gelen tekrar: başka istek üstlenmiş olabilir, dokunmaz
+  saat += 31000;
+  assert.deepEqual((await ist.kaydet(oyun)).dagilim, {600: 1});   // süre geçti: yeniden üstlenip sayar
+  assert.equal((await ist.kaydet(oyun)).toplam, 1);       // artık "sayildi": bir daha sayılmaz
+  saat += 60000;
+  assert.equal((await ist.kaydet(oyun)).toplam, 1);
+});

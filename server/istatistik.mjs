@@ -6,7 +6,7 @@
 //   oku(anahtar)                      -> {deger, etag} | null
 //   yaz(anahtar, deger, {etag|yeni})  -> true (yazıldı) | false (koşul tutmadı: başkası yazmış)
 
-const TEKRAR = 16, PARCA = 8;   // sayaç 8 parçaya bölünür: aynı anda biten oyunlar çoğunlukla ayrı parçaya yazar
+const TEKRAR = 16, PARCA = 8, BEKLEME = 30000;   // BEKLEME: sayaç artırılamadan kalan işaret bu süreden sonra yeniden denenir   // sayaç 8 parçaya bölünür: aynı anda biten oyunlar çoğunlukla ayrı parçaya yazar
 export const KOVA = 250;   // istemci grafiği için öneri (sunucu tam değerleri tutar)
 
 export function bellekDeposu() {
@@ -38,15 +38,28 @@ export function createIstatistik({depo, onbellekMs = 30000, simdi = () => Date.n
     return veri;
   }
 
-  /** Biten günlük oyunu bir kez sayar; günün güncel dağılımını döner. */
+  /** Biten günlük oyunu bir kez sayar; günün güncel dağılımını döner.
+   *  İşaret iki aşamalıdır: "bekliyor" (sayım üstlenildi) -> sayaç artınca "sayildi". Sayaç artırılamadan kalan
+   *  bir işaret BEKLEME ms sonra yeniden üstlenilebilir; "sayildi" olan oyun bir daha sayılmaz. */
   async function kaydet({id, tarih, derinlik}) {
-    if (!(await depo.yaz('oyun/' + tarih + '/' + id, {derinlik}, {yeni: true}))) return oku(tarih);   // zaten sayılmış
+    const isaret = 'oyun/' + tarih + '/' + id;
+    let sahip = await depo.yaz(isaret, {derinlik, durum: 'bekliyor', zaman: simdi()}, {yeni: true});
+    if (!sahip) {   // daha önce görülmüş: sayılmışsa ya da başka bir istek az önce üstlendiyse dokunma
+      const m = await depo.oku(isaret);
+      if (!m || !m.deger || m.deger.durum === 'sayildi' || simdi() - (m.deger.zaman || 0) < BEKLEME) return oku(tarih);
+      sahip = await depo.yaz(isaret, {...m.deger, zaman: simdi()}, {etag: m.etag});   // takılı kalmış: yeniden üstlen
+      if (!sahip) return oku(tarih);
+    }
+    let artti = false;
     for (let i = 0; i < TEKRAR; i++) {   // iyimser kilit: aynı anda biten oyunlar birbirini ezmesin
       const p = Math.floor(Math.random() * PARCA), k = await depo.oku(anahtar(tarih, p));
       const d = {...((k && k.deger && k.deger.d) || {})};
       d[derinlik] = (d[derinlik] || 0) + 1;
-      if (await depo.yaz(anahtar(tarih, p), {d}, k ? {etag: k.etag} : {yeni: true})) break;
+      if (await depo.yaz(anahtar(tarih, p), {d}, k ? {etag: k.etag} : {yeni: true})) { artti = true; break; }
       await bekle(Math.random() * 15 * (i + 1));   // çakıştı: rastgele bekle, yeniden dene
+    }
+    if (artti) {   // işaret "sayildi": artık hiçbir yeniden deneme saymaz
+      for (let i = 0; i < 3; i++) { const m = await depo.oku(isaret); if (m && await depo.yaz(isaret, {...m.deger, durum: 'sayildi'}, {etag: m.etag})) break; }
     }
     onbellek.delete(tarih);
     return oku(tarih);
