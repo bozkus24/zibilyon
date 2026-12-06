@@ -53,7 +53,7 @@ def soru_sayfasi(h, s: dict) -> tuple[str, dict]:
 <div class="h">{hist}</div>
 <p>Uyarılar: {_e(dict(uyari))}</p>
 <p>Elenen: {_e(dict(elenen))} · Birleşen kopya: {len(havuz['birlesen'])} · Etiketsiz: {len(havuz['etiketsiz'])}</p>
-<p>Override: <code>editor/override.csv</code> → <code>id,cevap,katman,gerekce</code>; katman = toprak|komur|demir|altin|elmas|onay|sil|birlestir:&lt;hedef cevap&gt;.
+<p>Override: <code>editor/override.csv</code> → <code>id,cevap,katman,gerekce</code>; katman = komur|demir (fazla zekice)|gumus|altin|elmas|onay|sil|birlestir:&lt;hedef cevap&gt;.
 Elmas yalnız editör onayıyla yayına girer (onaysızlar Altın'da tavanlanır).</p>
 <table><tr><th>#</th><th>Cevap / takma</th><th>Kaynak</th><th>S_frek (yzd)</th><th>S_goruntu</th><th>S_dil</th><th>S_llm [koşular]</th><th>Bileşik</th><th>Katman</th><th>Uyarı</th></tr>
 {''.join(satir)}</table>

@@ -5,10 +5,19 @@ import {eslestir, normalize} from './eslestir.mjs';
 
 export const SORU_SAYISI = 7;
 export const SORU_BASI_DENEME = 12;
-export const KATMANLAR = ['toprak', 'komur', 'demir', 'altin', 'elmas'];
-export const PUAN = {toprak: 10, komur: 25, demir: 50, altin: 75, elmas: 100};
+// Katmanlar (yaygından nadire): Kömür (sıradan), Demir (fazla zekice, elle), Gümüş, Altın, Elmas; günün cevheri = diaspor.
+export const KATMANLAR = ['komur', 'demir', 'gumus', 'altin', 'elmas'];
+// Krillion'la aynı sayısal ölçek: Kömür 10, Demir 15, Gümüş 30, Altın 60, Elmas 85; günün cevheri (Zibilyonda bir, diaspor) her zaman 100.
+export const PUAN = {komur: 10, demir: 15, gumus: 30, altin: 60, elmas: 85};
+// Eski şemalı kataloglar (Toprak'lı) bir basamak kaydırılarak okunur: toprak->komur, komur->demir, demir->gumus.
+const ESKI = {toprak: 'komur', komur: 'demir', demir: 'gumus'};
+const ESKI_ONB = new WeakMap();   // katalog nesnesine yazılmaz
+const eskiMi = soru => { if (!ESKI_ONB.has(soru)) ESKI_ONB.set(soru, soru.cevaplar.some(c => c.katman === 'toprak')); return ESKI_ONB.get(soru); };
+const katmanOku = (soru, k) => eskiMi(soru) ? (ESKI[k] || k) : k;
+export const CEVHER_PUAN = 100;
 const MESAJ = {
   liste_disi: 'Bunu bilemedik, başka dene.',
+  belirsiz: 'Bu birden çok cevaba uyuyor; biraz daha aç (ör. hangi ülkenin).',
   tekrar: 'Bunu zaten denedin.',
   hak_bitti: 'Bu soru için deneme hakkın bitti.',
 };
@@ -43,8 +52,20 @@ export function play(session, data) {
     const r = eslestir(m.t, soru.eslesme, d.onceki);
     if (r.tur === 'bos') hata();
     const n = normalize(m.t);
+    // Yazım hatası düzeltmesi (adım d) kendiliğinden kabul edilmez: önce "bunu mu demek istedin?" önerisi gider.
+    // Oyuncu öneriyi gönderirse birebir eşleşir; kendi yazımında ısrar edip aynısını yeniden gönderirse kabul edilir.
+    if (r.tur === 'kabul' && r.adim === 'd') {
+      const onceki = d.denemeler[d.denemeler.length - 1];
+      if (!(onceki && onceki.tur === 'oneri' && normalize(onceki.t) === n)) {
+        const ad = soru.cevaplar[r.i].ad;
+        d.denemeler.push({t: m.t.trim().slice(0, 60), tur: 'oneri', oneri: ad, mesaj: 'Bunu mu demek istedin: ' + ad + '?'});
+        if (d.denemeler.length >= SORU_BASI_DENEME) { d.bitti = true; d.sonuc = 'sure'; d.hakBitti = true; aktif++; }
+        continue;
+      }
+    }
     const kayit = {t: m.t.trim().slice(0, 60), tur: r.tur};
     if (r.tur === 'kategori_disi') kayit.mesaj = soru.kategori_disi_mesaj;
+    else if (r.belirsiz) { kayit.mesaj = MESAJ.belirsiz; kayit.belirsiz = true; }   // birden çok cevaba uyan yazım: oyuncu tamamlasın
     else if (MESAJ[r.tur]) kayit.mesaj = MESAJ[r.tur];
     d.denemeler.push(kayit);
     if (r.tur !== 'tekrar') d.onceki.push(n);
@@ -65,20 +86,28 @@ export function play(session, data) {
     if (d.hakBitti) g.mesaj = MESAJ.hak_bitti;
     if (!d.bitti) return g;                           // oynanan sorunun cevapları gitmez
     if (d.kabul !== null) {
-      const c = soru.cevaplar[d.kabul];
-      g.cevap = {ad: c.ad, katman: c.katman, puan: PUAN[c.katman], cevher: d.kabul === soru.cevher};
-      puan += PUAN[c.katman];
+      const c = soru.cevaplar[d.kabul], kat = katmanOku(soru, c.katman);
+      const gem = d.kabul === soru.cevher, p = gem ? CEVHER_PUAN : PUAN[kat];
+      g.cevap = {ad: c.ad, katman: kat, puan: p, cevher: gem};
+      puan += p;
       if (g.cevap.cevher) cevher++;
-      if (!enDerin || PUAN[c.katman] > PUAN[enDerin.katman]) enDerin = {s: i, ad: c.ad, katman: c.katman};
+      if (!enDerin || p > enDerin.puan) enDerin = {s: i, ad: c.ad, katman: kat, puan: p};
     } else g.cevap = null;
     g.aciklama = {
       cevher: soru.cevher === null || soru.cevher === undefined ? null : soru.cevaplar[soru.cevher].ad,
-      ornekler: soru.ornekler,
+      ornekler: eskiMi(soru) ? Object.fromEntries(Object.entries(soru.ornekler || {}).map(([k, v]) => [ESKI[k] || k, v])) : soru.ornekler,
       toplam: soru.cevaplar.length,
     };
     return g;
   });
   const done = aktif >= SORU_SAYISI;
+  // Gün bitince her sorunun TÜM cevap dağılımı gider (en nadirden en yaygına); oyun sürerken asla.
+  if (done) sorular.forEach((g, i) => {
+    const soru = data.sorular[idler[i]];
+    // [ad, katman, puan]; günün cevheri 100 puanla en başta
+    g.aciklama.dagilim = soru.cevaplar.map((c, j) => { const k = katmanOku(soru, c.katman); return {ad: c.ad, katman: k, j, p: j === soru.cevher ? CEVHER_PUAN : PUAN[k]}; })
+      .sort((a, b) => b.p - a.p || a.j - b.j).map(({ad, katman, p}) => [ad, katman, p]);
+  });
   return {game: 'zibilyon', date, mode, no, done, win: done, attempts: moves.length, aktif: done ? null : aktif,
     sorular, puan, derinlik: puan * 10, cevher, enDerin, karot: done ? sorular.map(x => x.cevap ? x.cevap.katman : null) : null};
 }

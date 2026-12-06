@@ -25,7 +25,8 @@ export function denetle(data) {
   for (const [id, s] of Object.entries(data.sorular || {})) {
     if (!s.metin || !Array.isArray(s.cevaplar) || !s.cevaplar.length || !s.eslesme?.tam) { hata.push(`${id}: eksik alan`); continue; }
     if (s.cevaplar.some(c => !KATMANLAR.includes(c.katman))) hata.push(`${id}: geçersiz katman`);
-    for (const t of KATMANLAR) if (s.cevaplar.filter(c => c.katman === t).length < 2 && t !== 'elmas') hata.push(`${id}: ${t} katmanında 2'den az cevap`);
+    // Demir (fazla zekice) ve Elmas en az-2 kuralının dışında: Demir'i yalnız editör seçer (0-1 cevap olağan)
+    for (const t of KATMANLAR) if (s.cevaplar.filter(c => c.katman === t).length < 2 && t !== 'elmas' && t !== 'demir') hata.push(`${id}: ${t} katmanında 2'den az cevap`);
   }
   return hata;
 }

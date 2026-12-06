@@ -1,0 +1,8 @@
+{
+  "name": "zibilyon",
+  "private": true,
+  "description": "Zibilyon — günlük kazı oyunu. Bağımlılık yalnız sunucu fonksiyonu içindir (günün kazı dağılımı deposu).",
+  "dependencies": {
+    "@netlify/blobs": "11.1.12"
+  }
+}

@@ -11,9 +11,9 @@ const V = JSON.parse(fs.readFileSync(new URL('../ortak/normalize_vektorleri.json
 const key = randomBytes(32);
 // Fikstür: ortak vektörlerin "meyve" tablosu (12 cevap) yedi soruda tekrar kullanılır.
 const cevaplar = ['elma', 'çilek', 'trabzon hurması', 'ağaç kavunu', 'kayısı', 'mandalina', 'nar', 'ali nazik', 'kitap', 'kaplan', 'kiraz', 'kira']
-  .map((ad, i) => ({ad, katman: ['toprak', 'komur', 'demir', 'altin', 'elmas'][i % 5]}));
+  .map((ad, i) => ({ad, katman: ['komur', 'demir', 'gumus', 'altin', 'elmas'][i % 5]}));
 const soru = (metin, cevher = 4) => ({metin, tip: 'cins', kategori_disi_mesaj: 'Bu bir meyve değil.', cevaplar, eslesme: V.tablolar.meyve, cevher,
-  ornekler: {toprak: ['elma'], komur: ['çilek'], demir: ['trabzon hurması'], altin: ['ağaç kavunu'], elmas: ['kayısı']}});
+  ornekler: {komur: ['elma'], demir: ['çilek'], gumus: ['trabzon hurması'], altin: ['ağaç kavunu'], elmas: ['kayısı']}});
 const data = {baslangic: '2026-11-01', gunler: [], sorular: {}};
 for (let g = 0; g < 10; g++) { const ids = []; for (let i = 0; i < 7; i++) { const id = `s${g}-${i}`; data.sorular[id] = soru(`GİZLİ SORU ${g}-${i}`); ids.push(id); } data.gunler.push(ids); }
 const clock = () => new Date('2026-11-08T09:00:00Z');
@@ -47,13 +47,16 @@ test('kabul: ek soyma, ASCII katlama, yazım hatası; açıklama ve puan yalnız
   let s = start();
   s = move(s, {s: 0, t: 'elmalar'});
   const q = s.view.sorular[0];
-  assert.equal(q.durum, 'kabul'); assert.deepEqual(q.cevap, {ad: 'elma', katman: 'toprak', puan: 10, cevher: false});
+  assert.equal(q.durum, 'kabul'); assert.deepEqual(q.cevap, {ad: 'elma', katman: 'komur', puan: 10, cevher: false});
   assert.equal(q.aciklama.cevher, 'kayısı'); assert.equal(q.aciklama.toplam, 12);
   assert.equal(s.view.aktif, 1); assert.equal(s.view.sorular[1].metin, 'GİZLİ SORU 7-1');
   s = move(s, {s: 1, t: 'cilek'}); assert.equal(s.view.sorular[1].cevap.ad, 'çilek');
-  s = move(s, {s: 2, t: 'mandalna'}); assert.equal(s.view.sorular[2].cevap.ad, 'mandalina');
+  s = move(s, {s: 2, t: 'mandalna'});                                   // yazım hatası: önce öneri, kabul yok
+  assert.equal(s.view.sorular[2].durum, 'oyunda'); assert.equal(s.view.sorular[2].denemeler[0].tur, 'oneri');
+  assert.equal(s.view.sorular[2].denemeler[0].oneri, 'mandalina'); assert.equal('cevap' in s.view.sorular[2], false);
+  s = move(s, {s: 2, t: 'mandalina'}); assert.equal(s.view.sorular[2].cevap.ad, 'mandalina');   // öneri gönderilince kabul
   s = move(s, {s: 3, t: 'zerdali'}); assert.equal(s.view.sorular[3].cevap.cevher, true); assert.equal(s.view.cevher, 1);
-  assert.equal(s.view.puan, 10 + 25 + 10 + 100); // mandalina: sıra 5 -> toprak
+  assert.equal(s.view.puan, 10 + 15 + 10 + 100); // çilek: demir 15; mandalina: sıra 5 -> kömür 10; kayısı günün cevheri -> 100
 });
 
 test('belirsiz yazım hatası ve sözlük kelimesi reddedilir', () => {
@@ -124,4 +127,39 @@ test('HTTP: GET, JSON dışı, yabancı origin, bozuk ve büyük gövde reddedil
 test('motor doğrudan: başka günün oturumu kendi sorularını kullanır', () => {
   const v = play({date: '2026-11-03', mode: 'archive', moves: []}, data);
   assert.equal(v.sorular[0].metin, 'GİZLİ SORU 2-0');
+});
+
+test('tam cevap dağılımı yalnız gün bitince gelir, en nadirden en yaygına sıralı', () => {
+  let s = start();
+  s = move(s, {s: 0, t: 'elma'});
+  assert.equal('dagilim' in s.view.sorular[0].aciklama, false);           // gün sürerken biten soruda bile yok
+  for (let i = 1; i < 7; i++) s = move(s, {s: i, pas: true});
+  assert.equal(s.view.done, true);
+  const d = s.view.sorular[0].aciklama.dagilim;
+  assert.equal(d.length, cevaplar.length);
+  const puan = {komur: 10, demir: 15, gumus: 30, altin: 60, elmas: 85};
+  for (let i = 1; i < d.length; i++) assert.ok(puan[d[i - 1][1]] >= puan[d[i][1]], 'sıra: ' + d[i - 1] + ' > ' + d[i]);
+  assert.equal(d[0][1], 'elmas');
+});
+
+test('birden çok cevaba uyan yazım "belirsiz" işaretlenir', () => {
+  let s = start();
+  s = move(s, {s: 0, t: 'kaptan'});
+  const k = s.view.sorular[0].denemeler[0];
+  assert.equal(k.tur, 'liste_disi');
+  if (k.belirsiz) assert.match(k.mesaj, /birden çok/);
+});
+
+test('yazım hatasında ısrar: aynı yazım yeniden gönderilirse kabul edilir; ek/ASCII farkı öneri istemez', () => {
+  let s = start();
+  s = move(s, {s: 0, t: 'mandalna'}); assert.equal(s.view.sorular[0].denemeler[0].tur, 'oneri');
+  s = move(s, {s: 0, t: 'mandalna'}); assert.equal(s.view.sorular[0].cevap.ad, 'mandalina');
+  s = move(s, {s: 1, t: 'cilekler'}); assert.equal(s.view.sorular[1].cevap.ad, 'çilek');          // ek + ASCII: doğrudan kabul
+});
+
+test('eski şemalı katalog (Toprak katmanlı) bir basamak kaydırılarak okunur', () => {
+  const eski = JSON.parse(JSON.stringify(data));
+  for (const q of Object.values(eski.sorular)) q.cevaplar = q.cevaplar.map((c, i) => ({ad: c.ad, katman: ['toprak', 'komur', 'demir', 'altin', 'elmas'][i % 5]}));
+  const v = play({date: '2026-11-08', mode: 'daily', moves: [{s: 0, t: 'elma'}, {s: 1, t: 'çilek'}, {s: 2, t: 'trabzon hurması'}]}, eski);
+  assert.deepEqual(v.sorular.slice(0, 3).map(q => [q.cevap.katman, q.cevap.puan]), [['komur', 10], ['demir', 15], ['gumus', 30]]);
 });

@@ -18,20 +18,23 @@ from . import kaynaklar as K
 from .istatistik import medyan, spearman, yuzdelik
 from .normalize import bosluksuz, derle, katla, kucuk_tr, normalize
 
-KATMANLAR = ["toprak", "komur", "demir", "altin", "elmas"]
-KATMAN_AD = {"toprak": "Toprak", "komur": "Kömür", "demir": "Demir", "altin": "Altın", "elmas": "Elmas"}
-PUAN = {"toprak": 10, "komur": 25, "demir": 50, "altin": 75, "elmas": 100}
+# Yaygından nadire. Demir "fazla zekice"dir (Krillion: Too Clever), yalnız editör seçer. Günün cevheri: diaspor (100).
+KATMANLAR = ["komur", "demir", "gumus", "altin", "elmas"]
+KATMAN_AD = {"komur": "Kömür", "demir": "Demir", "gumus": "Gümüş", "altin": "Altın", "elmas": "Elmas"}
+PUAN = {"komur": 10, "demir": 15, "gumus": 30, "altin": 60, "elmas": 85}  # günün cevheri: 100 (sunucu)
 AGIRLIK = {
-    # 10 Kasım 2026 kararı: S_goruntu 60 günlük veride haber etkisine açık; ağırlığı düşürüldü.
-    "cins": {"frek": 0.40, "goruntu": 0.05, "dil": 0.05, "llm": 0.50},
-    "ozel": {"frek": 0.10, "goruntu": 0.25, "dil": 0.15, "llm": 0.50},
-    "kapali": {"frek": 0.10, "goruntu": 0.25, "dil": 0.10, "llm": 0.55},
+    # 1 Aralık 2026 kullanıcı kararı: LLM %40, Vikipedi görüntülenmesi %40 (son 12 ay, REST); kalan %20 frekans + dil.
+    # (Eski: cins frek .40/görüntü .05/dil .05/llm .50; özel .10/.25/.15/.50; kapalı .10/.25/.10/.55)
+    "cins": {"frek": 0.10, "goruntu": 0.40, "dil": 0.10, "llm": 0.40},
+    "ozel": {"frek": 0.10, "goruntu": 0.40, "dil": 0.10, "llm": 0.40},
+    "kapali": {"frek": 0.10, "goruntu": 0.40, "dil": 0.10, "llm": 0.40},
 }
 # 10 Kasım 2026 kararı: sabit sıra sınırları (büyük havuzlarda yüzdelik kota katmanları şişiriyordu).
-SIRA_SINIR = [("toprak", 8), ("komur", 15), ("demir", 30), ("altin", 60)]  # kalanlar elmas
-KUCUK_HAVUZ = 40  # bundan küçük havuzlarda (ör. 7 bölge) yüzdelik kota kullanılır
-KOTA = [("toprak", 0.10), ("komur", 0.15), ("demir", 0.25), ("altin", 0.25), ("elmas", 0.25)]
-ESIK_P = [("toprak", 0.08), ("komur", 0.03), ("demir", 0.01), ("altin", 0.003)]  # altı: elmas
+# Katmanlar ORANLA atanır (sorunun cevap sayısıyla orantılı): en yaygın %10 Kömür, sonraki %20 Gümüş, %30 Altın, kalan %40 Elmas.
+# Demir (fazla zekice) sıklıkla atanmaz; yalnız editör (override.csv, katman=demir) seçer.
+KOTA = [("komur", 0.10), ("gumus", 0.20), ("altin", 0.30), ("elmas", 0.40)]
+ESIK_P = [("komur", 0.08), ("gumus", 0.01), ("altin", 0.003)]  # anket varsa; altı: elmas
+SIKLIK_KATMAN = ["komur", "gumus", "altin", "elmas"]
 PV_BAS, PV_BIT = "2025110100", "2026103100"  # son 12 tam ay (2025-11 .. 2026-10)
 LLM_KOSU = 3
 
@@ -125,7 +128,7 @@ class Hat:
         # LLM ve editör adayları
         ek_a = self._json(f"ham/llm/{sid}.ek_a.json", {}) or {}
         beyin = self._json(f"ham/llm/{sid}.beyin.json", {}) or {}
-        llm_adlar = [a for t in KATMANLAR for a in ek_a.get("katmanlar", {}).get(t, [])] + beyin.get("adaylar", [])
+        llm_adlar = [a for liste in ek_a.get("katmanlar", {}).values() for a in liste] + beyin.get("adaylar", [])
         editor = []
         p = self.kok / "editor" / "ekle.csv"
         if p.exists():
@@ -236,7 +239,12 @@ class Hat:
             for ad in [a["ad"]] + a["takma"]:
                 r = eslestir(ad, tablo, yazim=False)
                 if r["tur"] == "kabul":
-                    hedef = tutulan[r["i"]]; break
+                    aday = tutulan[r["i"]]
+                    # Farklı Wikidata öğeleri yalnız ek/kök benzerliğiyle birleşmez ("Pazartesi" ≠ "Pazar");
+                    # birebir aynı yazım (adım a) ise tek cevaptır.
+                    if r.get("adim") != "a" and a.get("qid") and havuz[aday].get("qid") and a["qid"] != havuz[aday]["qid"]:
+                        continue
+                    hedef = aday; break
             if hedef is not None:
                 h = havuz[hedef]
                 if bosluksuz(a["n"]) == bosluksuz(h["n"]) and " " in a["n"] and " " not in h["n"]:
@@ -431,35 +439,34 @@ class Hat:
             veri["katman_yontemi"] = "anket_esik"
         else:
             sinirlar, birikim = [], 0.0
-            if n >= KUCUK_HAVUZ:
-                for t, adet in SIRA_SINIR:
-                    birikim += adet
-                    sinirlar.append((t, int(birikim)))
-                sinirlar.append(("elmas", n))
-                veri["katman_yontemi"] = "sabit_sira"
-            else:
-                for t, oran in KOTA:
-                    birikim += oran
-                    sinirlar.append((t, round(birikim * n)))
-                veri["katman_yontemi"] = "kota"
+            for t, oran in KOTA:
+                birikim += oran
+                sinirlar.append((t, round(birikim * n)))
+            veri["katman_yontemi"] = "oran"
             sayac = {t: 0 for t in KATMANLAR}
             atama = []
             for i, a in enumerate(sirali):
                 t = next((t for t, sinir in sinirlar if i < sinir), "elmas")
                 atama.append(t)
-            # kısıtlar: Toprak <= 8; her katmanda en az 2 (yeterli aday varsa)
-            while atama.count("toprak") > 8:
-                i = max(j for j, t in enumerate(atama) if t == "toprak"); atama[i] = "komur"
+            # kısıt: her sıklık katmanında en az 2 cevap (yeterli aday varsa)
             if n >= 10:
-                for ti, t in enumerate(KATMANLAR):
+                # En derinden başlanır: sabit sıra sınırları orta boy havuzda (40-60) Altın/Elmas'ı boş bırakabilir;
+                # sığdaki komşunun en nadir adayı aşağı iner. Sonra sığ katmanlar derindeki komşudan tamamlanır.
+                K = SIKLIK_KATMAN
+                for ti in range(len(K) - 1, -1, -1):
+                    t = K[ti]
                     while atama.count(t) < 2:
-                        # komşu katmandan sınırdaki adayı çek
-                        if ti + 1 < len(KATMANLAR) and atama.count(KATMANLAR[ti + 1]) > 2:
-                            j = atama.index(KATMANLAR[ti + 1]); atama[j] = t
-                        elif ti > 0 and atama.count(KATMANLAR[ti - 1]) > 2:
-                            j = max(k for k, x in enumerate(atama) if x == KATMANLAR[ti - 1]); atama[j] = t
+                        # daha sığ ve fazlası olan bir katmandaki en nadir aday (en sondaki) aşağı iner
+                        sig = [k for k, x in enumerate(atama) if K.index(x) < ti and atama.count(x) > 2]
+                        if sig:
+                            atama[max(sig)] = t
+                        elif ti + 1 < len(K) and atama.count(K[ti + 1]) > 2:
+                            j = atama.index(K[ti + 1]); atama[j] = t
                         else:
                             break
+            # küçük havuzda oran Kömür'ü boş bırakabilir (5 cevapta %10 = 0): en yaygın cevap Kömür'dür
+            if atama and "komur" not in atama:
+                atama[0] = "komur"
             for a, t in zip(sirali, atama):
                 a["katman_oneri"] = t
                 sayac[t] += 1
@@ -534,11 +541,10 @@ class Hat:
                 gorunen = kucuk_tr(a["ad"]) if s["tip"] == "cins" else a["ad"]
                 kabul.append({"ad": gorunen, "takma": a.get("takma", []), "wd_takma": a.get("wd_takma", []), "katman": t})
             tablo = derle(kabul, s.get("red_listesi", []), s.get("niteleyiciler"), s.get("ek_kaldir"), sozluk)
+            # "Zibilyonda bir" (günün cevheri) yalnız editörün YAML'da yazdığı cevaptır; LLM önerisi kataloğa girmez, raporda öneri olarak kalır.
             cevher = s.get("cevher")
             cevher_kaynagi = "editor" if cevher else None
-            if not cevher:
-                cevher = (self._json(f"ham/llm/{s['id']}.ek_a.json", {}) or {}).get("cevher_oneri")
-                cevher_kaynagi = "ek_a_onerisi(editör onayı bekliyor)" if cevher else None
+            oneri = (self._json(f"ham/llm/{s['id']}.ek_a.json", {}) or {}).get("cevher_oneri")
             ci = next((i for i, c in enumerate(kabul) if cevher and normalize(c["ad"]) == normalize(cevher)), None)
             ornek = {t: [c["ad"] for c in kabul if c["katman"] == t][:3] for t in KATMANLAR}
             kat["sorular"][s["id"]] = {
@@ -550,7 +556,8 @@ class Hat:
             belirsiz = sorted(k for k, v in tablo["tam"].items() if v == -1)
             kat["rapor"][s["id"]] = {"cevap": len(kabul), "elmas_tavan": tavan, "belirsiz_anahtar": belirsiz,
                                      "engel": len(tablo["engel"]), "cevher": cevher if ci is not None else None,
-                                     "cevher_kaynagi": cevher_kaynagi if ci is not None else ("bulunamadi" if cevher else None)}
+                                     "cevher_kaynagi": cevher_kaynagi if ci is not None else ("bulunamadi" if cevher else None),
+                                     "cevher_oneri": oneri if not cevher else None}
         self._yaz("cikti/katalog.json", kat)
         return kat
 

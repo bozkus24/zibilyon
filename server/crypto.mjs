@@ -1,4 +1,4 @@
-// trpuzzlemain/server/crypto.mjs ile aynı şema (merkezi servise taşınabilirlik için birebir).
+// Oturum token'ları ve katalog için AES-256-GCM; seçim tohumu için HMAC.
 import {gunzipSync} from 'node:zlib';
 import {createCipheriv,createDecipheriv,createHmac,randomBytes,hkdfSync} from 'node:crypto';
 export function serverKey(value=process.env.TRPUZZLE_SERVER_KEY){

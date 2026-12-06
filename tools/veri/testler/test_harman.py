@@ -39,8 +39,9 @@ def test_kota_ve_kisitlar(tmp_path):
     v = h.harmanla(s)["adaylar"]
     say = {}
     for a in v: say[a["katman"]] = say.get(a["katman"], 0) + 1
-    assert say["toprak"] <= 8 and all(say[t] >= 2 for t in ["toprak", "komur", "demir", "altin", "elmas"])
-    en_iyi = max(v, key=lambda a: a["nihai"]); assert en_iyi["katman"] == "toprak"
+    # oranlar: %10 Kömür, %20 Gümüş, %30 Altın, %40 Elmas; Demir ("fazla zekice") yalnız editör seçer
+    assert say == {"komur": 10, "gumus": 20, "altin": 30, "elmas": 40}
+    en_iyi = max(v, key=lambda a: a["nihai"]); assert en_iyi["katman"] == "komur"
     en_kotu = min(v, key=lambda a: a["nihai"]); assert en_kotu["katman"] == "elmas"
     assert "elmas_editor_onayi_gerekli" in en_kotu["uyarilar"]
 
@@ -49,18 +50,29 @@ def test_anket_varsa_esik_kullanilir(tmp_path):
     ad = [_aday(f"y{i}", frek=5 - i, llm=5 - i, anket=p) for i, p in enumerate(ps)]
     h, s = _hat(tmp_path, ad)
     v = {a["n"]: a["katman"] for a in h.harmanla(s)["adaylar"]}
-    assert v == {"y0": "toprak", "y1": "komur", "y2": "demir", "y3": "altin", "y4": "elmas"}
+    assert v == {"y0": "komur", "y1": "gumus", "y2": "gumus", "y3": "altin", "y4": "elmas"}
 
-def test_sabit_sira_siniri(tmp_path):
+def test_oran_havuzla_buyur(tmp_path):
     ad = [_aday(f"z{i:03d}", frek=i, llm=i) for i in range(200)]
     h, s = _hat(tmp_path, ad)
     v = h.harmanla(s)
     say = {}
     for a in v["adaylar"]: say[a["katman"]] = say.get(a["katman"], 0) + 1
-    assert v["katman_yontemi"] == "sabit_sira"
-    assert say == {"toprak": 8, "komur": 15, "demir": 30, "altin": 60, "elmas": 87}
+    assert v["katman_yontemi"] == "oran"
+    assert say == {"komur": 20, "gumus": 40, "altin": 60, "elmas": 80}
 
 def test_kucuk_havuz_yuzdelik(tmp_path):
     ad = [_aday(f"k{i:02d}", frek=i, llm=i) for i in range(20)]
     h, s = _hat(tmp_path, ad)
-    assert h.harmanla(s)["katman_yontemi"] == "kota"
+    assert h.harmanla(s)["katman_yontemi"] == "oran"
+
+def test_demir_fazla_zekice_yalniz_editor_secer(tmp_path):
+    import csv
+    ad = [_aday(f"z{i:03d}", frek=i, llm=i) for i in range(60)]
+    h, s = _hat(tmp_path, ad)
+    (tmp_path / "editor").mkdir(exist_ok=True)
+    with open(tmp_path / "editor" / "override.csv", "w", newline="") as f:
+        w = csv.writer(f); w.writerow(["id", "cevap", "katman", "gerekce"]); w.writerow(["t-01", "z050", "demir", "fazla zekice"])
+    v = {a["n"]: a for a in h.harmanla(s)["adaylar"]}
+    assert v["z050"]["katman"] == "demir" and v["z050"]["editor_onay"]
+    assert sum(a["katman"] == "demir" for a in v.values()) == 1
