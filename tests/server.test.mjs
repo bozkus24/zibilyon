@@ -163,3 +163,10 @@ test('eski şemalı katalog (Toprak katmanlı) bir basamak kaydırılarak okunur
   const v = play({date: '2026-11-08', mode: 'daily', moves: [{s: 0, t: 'elma'}, {s: 1, t: 'çilek'}, {s: 2, t: 'trabzon hurması'}]}, eski);
   assert.deepEqual(v.sorular.slice(0, 3).map(q => [q.cevap.katman, q.cevap.puan]), [['komur', 10], ['demir', 15], ['gumus', 30]]);
 });
+
+test('sunucu anahtarı: boşluk, tırnak ve önek temizlenir; geçersiz anahtar reddedilir', async () => {
+  const {serverKey} = await import('../server/crypto.mjs');
+  const hex = 'a'.repeat(64);
+  for (const v of [hex, ' ' + hex + '\n', '"' + hex + '"', "'" + hex + "'", 'TRPUZZLE_SERVER_KEY=' + hex]) assert.equal(serverKey(v).toString('hex'), hex);
+  for (const v of [undefined, '', 'abc', 'g'.repeat(64), hex + 'a']) assert.throws(() => serverKey(v), /SERVER_NOT_CONFIGURED/);
+});
