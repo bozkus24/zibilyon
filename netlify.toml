@@ -1,0 +1,29 @@
+# Netlify yapılandırması — Zibilyon (site adı birebir: trpuzzle-zibilyon)
+# Yayın klasörü yalnız statik dosyaları içerir; cevap verisi yalnız şifreli
+# server/catalog.enc içinde fonksiyonla birlikte paketlenir.
+# Oyuncular siteye trpuzzle.com/zibilyon/ üzerinden gelir (trpuzzlemain'deki 200 proxy kuralı).
+# /api/game bu sitenin kendi fonksiyonudur (netlify/functions/game.mjs); sayfa onu göreli
+# 'api/game' ile çağırır, böylece proxy arkasında /zibilyon/api/game buraya ulaşır.
+
+[build]
+  publish = "dist"
+  command = "python3 tools/build_publish.py"
+
+[functions]
+  directory = "netlify/functions"
+  node_bundler = "esbuild"
+  included_files = ["server/catalog.enc"]
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    Content-Security-Policy = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'"
+    X-Frame-Options = "DENY"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Permissions-Policy = "geolocation=(), microphone=(), camera=()"
+
+[[headers]]
+  for = "/assets/fonts/*"
+  [headers.values]
+    Cache-Control = "public, max-age=604800"

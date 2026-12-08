@@ -1,10 +1,12 @@
-// trpuzzlemain/server/service.mjs desenini izler: durumsuz, şifreli token; aynı
+// Durumsuz, şifreli token'lı servis; aynı
 // token + aynı hamle aynı görünümü verir ve ikinci bir deneme saymaz.
+// Tek durum: günün kazı dağılımı (istatistik.mjs) — yalnız derinlik sayıları, kişisel veri yok.
 import {randomUUID} from 'node:crypto';
 import {seal, unseal} from './crypto.mjs';
 import {play, SORU_SAYISI, SORU_BASI_DENEME} from './motor.mjs';
 
 export const LIMIT = SORU_SAYISI * SORU_BASI_DENEME; // 84: oturum başına en çok hamle
+// Oyuncular trpuzzle.com/zibilyon/ üzerinden gelir (proxy): tarayıcı Origin olarak trpuzzle.com gönderir.
 export const IZINLI_ORIGIN = new Set(['https://trpuzzle.com', 'https://www.trpuzzle.com', 'https://trpuzzle-zibilyon.netlify.app']);
 const dateKey = d => new Date(d.getTime() + 10800000).toISOString().slice(0, 10); // Europe/Istanbul (UTC+3)
 function validDate(s) { return typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && Number.isFinite(Date.parse(s)) && new Date(s).toISOString().slice(0, 10) === s; }
@@ -19,7 +21,27 @@ export function createService({data, key, clock = () => new Date()}) {
   }
   return function handle(body) {
     ensure(body && typeof body === 'object' && !Array.isArray(body));
-    let session;
+    if (body.action === 'istatistik') {   // günün dağılımı (okuma); asıl okuma httpHandler'da, depodan
+      ensure(body.game === 'zibilyon', 'INVALID_GAME');
+      const date = body.date || dateKey(clock());
+      ensure(validDate(date)); ensure(date >= data.baslangic && date <= dateKey(clock()), 'PUZZLE_UNAVAILABLE');
+      return {istatistikTarih: date};
+    }
+    if (body.action === 'geri_bildirim') {   // biten oyundan kimliksiz puan (1-5) ya da soru fikri; yazma httpHandler'da
+      const ses = unseal(body.token, key); validateSession(ses);
+      ensure(play(ses, data).done, 'INVALID_REQUEST');
+      const temiz = (t, n) => t.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
+      if (body.tur === 'puan') {   // puan ve isteğe bağlı not birlikte, bir kez gönderilir (sonra değiştirilemez)
+        ensure(Number.isInteger(body.deger) && body.deger >= 1 && body.deger <= 5);
+        ensure(body.not === undefined || typeof body.not === 'string');
+        return {geriBildirim: {tur: 'puan', tarih: ses.date, id: ses.id, deger: body.deger, not: temiz(body.not || '', 200)}};
+      }
+      ensure(body.tur === 'fikir' && typeof body.metin === 'string');
+      const metin = temiz(body.metin, 80);
+      ensure(metin.length >= 3);
+      return {geriBildirim: {tur: 'fikir', tarih: ses.date, id: ses.id, metin}};
+    }
+    let session, oncedenBitti = true;
     if (body.action === 'start') {
       ensure(body.game === 'zibilyon', 'INVALID_GAME');
       const mode = body.mode || 'daily', date = body.date || dateKey(clock());
@@ -31,16 +53,20 @@ export function createService({data, key, clock = () => new Date()}) {
       session = unseal(body.token, key); validateSession(session);
       if (body.action === 'move') {
         ensure(session.moves.length < LIMIT, 'GAME_FINISHED');
-        ensure(!play(session, data).done, 'GAME_FINISHED');
+        ensure(!(oncedenBitti = play(session, data).done), 'GAME_FINISHED');
         ensure(body.move !== undefined);
         session.moves.push(body.move);
       }
     } else throw new Error('INVALID_REQUEST');
-    return {token: seal(session, key), view: play(session, data)};
+    const sonuc = {token: seal(session, key), view: play(session, data)};
+    // Bu hamleyle günlük oyun bittiyse (aynı gün içinde) dağılıma bir kez eklenmek üzere işaretlenir; yanıta girmez.
+    if (!oncedenBitti && sonuc.view.done && session.mode === 'daily' && session.date === dateKey(clock()))
+      Object.defineProperty(sonuc, 'kayit', {value: {id: session.id, tarih: session.date, derinlik: sonuc.view.derinlik}, enumerable: false});
+    return sonuc;
   };
 }
 
-export async function httpHandler(request, service) {
+export async function httpHandler(request, service, istatistik = null) {
   const headers = {'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Vary': 'Origin'};
   const out = (body, status = 200) => new Response(JSON.stringify(body), {status, headers});
   if (request.method !== 'POST') return out({error: 'METHOD_NOT_ALLOWED'}, 405);
@@ -54,7 +80,18 @@ export async function httpHandler(request, service) {
     const chunks = []; let total = 0;
     for (;;) { const {done, value} = await reader.read(); if (done) break; total += value.length; if (total > 32768) { await reader.cancel(); return out({error: 'REQUEST_TOO_LARGE'}, 413); } chunks.push(Buffer.from(value)); }
     let body; try { body = JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch { return out({error: 'INVALID_JSON'}, 400); }
-    return out(service(body));
+    const r = service(body);
+    if (r.geriBildirim) {
+      if (!istatistik) return out({error: 'SERVICE_UNAVAILABLE'}, 503);
+      return out({tamam: await istatistik.geriBildirim(r.geriBildirim)});
+    }
+    if (r.istatistikTarih) {
+      if (!istatistik) return out({error: 'SERVICE_UNAVAILABLE'}, 503);
+      return out({istatistik: await istatistik.oku(r.istatistikTarih)});
+    }
+    // Dağılım deposu çalışmasa da oyun sürer: hamle yanıtı her durumda döner.
+    if (r.kayit && istatistik) try { r.istatistik = await istatistik.kaydet(r.kayit); } catch { /* yok say */ }
+    return out(r);
   } catch (e) {
     const known = ['INVALID_REQUEST', 'INVALID_SESSION', 'INVALID_MOVE', 'INVALID_GAME', 'PUZZLE_UNAVAILABLE', 'GAME_FINISHED'];
     return out({error: known.includes(e.message) ? e.message : 'SERVICE_UNAVAILABLE'}, known.includes(e.message) ? 400 : 503);
