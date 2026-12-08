@@ -228,6 +228,36 @@
     return g.map(r => r.join(''));
   })();
 
+  // ── Kafes, İKİ KAT çözünürlükte (48x64; Kazım katmanında çizilir): sarı boyalı çelik çatı ve perçinler, ince dikmeler,
+  //    elmas desenli arka tel örgü, aralıklı tahta döşeme. Arka (Kazım'dan önce) ve ön (sonra) iki parça. ──
+  const KAFES2 = (() => {
+    const W = 48, H = 64, g = Array.from({length: H}, () => Array(W).fill('.'));
+    const k = (x, y, c) => { if (x >= 0 && x < W && y >= 0 && y < H) g[y][x] = c; };
+    // kanca: halkayla tavana bağlı
+    for (const [x, y, c] of [[22, 0, 'S'], [23, 0, 'S'], [24, 0, 'S'], [25, 0, 'S'], [21, 1, 'S'], [22, 1, 'f'], [23, 1, 'W'], [24, 1, 'f'], [25, 1, 'e'], [26, 1, 'S'],
+      [21, 2, 'S'], [22, 2, 'e'], [25, 2, 'e'], [26, 2, 'S'], [22, 3, 'S'], [23, 3, 'f'], [24, 3, 'e'], [25, 3, 'S']]) k(x, y, c);
+    // çatı: üst kenar parlak, gövde iki ton, alt kenar koyu; perçinler
+    for (let x = 2; x <= 45; x++) { k(x, 4, 'S'); k(x, 5, 'o'); k(x, 6, x < 24 ? 'n' : 'n'); k(x, 7, x < 24 ? 'n' : 'm'); k(x, 8, 'm'); k(x, 9, 'S'); }
+    for (const x of [7, 16, 31, 40]) { k(x, 6, 'o'); k(x + 1, 6, 'W'); k(x, 7, 'm'); k(x + 1, 7, 'o'); }
+    // arka tel örgü (elmas desen) ve iki yatay lama
+    for (let y = 10; y <= 55; y++) for (let x = 7; x <= 40; x++) if ((x + y) % 8 === 0 || (x - y + 64) % 8 === 0) k(x, y, 'e');
+    for (const y of [24, 40]) for (let x = 7; x <= 40; x++) { k(x, y, 'f'); k(x, y + 1, 'd'); }
+    // yan dikmeler (arka)
+    for (let y = 4; y <= 59; y++) { k(2, y, 'S'); k(3, y, 'o'); k(4, y, 'n'); k(5, y, 'm'); k(6, y, 'S'); k(41, y, 'S'); k(42, y, 'n'); k(43, y, 'n'); k(44, y, 'm'); k(45, y, 'S'); }
+    // tahta döşeme: parlak üst kenar, aralıklı tahtalar, alt kiriş
+    for (let x = 2; x <= 45; x++) { k(x, 56, 'c'); k(x, 57, x % 11 === 0 ? 'v' : 'w'); k(x, 58, x % 11 === 0 ? 'v' : 'w'); k(x, 59, 'v'); k(x, 60, 'S'); }
+    for (const x of [6, 7, 40, 41]) { k(x, 61, 'S'); k(x, 62, 'S'); }
+    return g.map(r => r.join(''));
+  })();
+  const KAFES_ON2 = (() => {
+    const W = 48, H = 64, g = Array.from({length: H}, () => Array(W).fill('.'));
+    const k = (x, y, c) => { g[y][x] = c; };
+    for (let y = 10; y <= 55; y++) { k(2, y, 'S'); k(3, y, 'o'); k(4, y, 'n'); k(5, y, 'm'); k(6, y, 'S'); k(41, y, 'S'); k(42, y, 'n'); k(43, y, 'n'); k(44, y, 'm'); k(45, y, 'S'); }
+    for (let x = 2; x <= 45; x++) { k(x, 40, 'S'); k(x, 41, 'o'); k(x, 42, x < 24 ? 'n' : 'm'); k(x, 43, 'S'); }   // güvenlik çubuğu (kalça hizası)
+    for (const x of [4, 43]) { k(x, 41, 'W'); k(x, 42, 'o'); }                                                   // cıvatalar
+    return g.map(r => r.join(''));
+  })();
+
   // ── Maden süsleri ──
   const MERDIVEN = [            // 7x8, kuyu duvarına tekrarlanır: iki tonlu dikme, gölgeli basamak, çivi
     'wv...wv',
@@ -316,9 +346,9 @@
     for (let y = 15; y < 23; y++) for (let x = 15; x <= 20; x++)                                           // kapı
       koy(x, y, x === 15 || x === 20 || y === 15 ? 'S' : x === 17 ? 'a' : 'b');
     koy(19, 19, 'o');
-    for (let y = 15; y <= 20; y++) for (let x = 5; x <= 11; x++)                                           // pencere
-      koy(x, y, x === 5 || x === 11 || y === 15 || y === 20 ? 'S' : x === 8 || y === 17 ? 'v' : 'z');
-    for (let x = 4; x <= 12; x++) koy(x, 21, 'v');                                                         // pencere pervazı
+    for (let y = 15; y <= 21; y++) for (let x = 5; x <= 11; x++)                                           // pencere: 7x7 kare, dört eşit 2x2 cam
+      koy(x, y, x === 5 || x === 11 || y === 15 || y === 21 ? 'S' : x === 8 || y === 18 ? 'v' : 'z');
+    for (let x = 4; x <= 12; x++) koy(x, 22, 'v');                                                         // pencere pervazı
     return g.map(r => r.join(''));
   })();
   const KULUBE_GUNDUZ = KULUBE.map(r => r.replace(/z/g, 'r'));
@@ -341,37 +371,127 @@
     '.SffeemeeeeffeeS..',
     'SfeeheeeeeeeeheeS.',
     'SSSSSSSSSSSSSSSSSS'];
-  // ── Tünel işçileri (12x13, sağa bakar; sola bakan çizimde aynalanır). Baret B/C, varyantta değişir. ──
+  // ── Tünel işçileri: 24x23 (Kazım'la aynı oran: 10 satır baş, 7 gövde, 6 bacak); oyunda Scale2x ile büyütülür, sağa bakar; sola bakan aynalanır.
+  //    Baret B/C, varyantta değişir. Bacaklar poza bağlı: yürürken adım döngüsü (kat edilen yola göre), kazarken,
+  //    iterken, yüklerken ve dururken bacaklar sabittir. Kazma: ahşap sap (w/v), çelik hilal baş (W/f). ──
   const ISCI = {
-    kaz: [[                     // kazma yukarıda
-      '..SSSS......', '.SBBBzS..ff.', 'SCCCCCCS.few', '.STTTTS...w.', '.STTSTS..w..', '..STDS..w...',
-      '.SFUUESTT...', 'SFUUUUES....', 'SFUUUUES....', '.SvvovS.....', '.SUSSUS.....', '.SUS.SUS....', 'SaaS.Saa....'],
-      [                         // vuruş: kazma duvarda
-      '..SSSS......', '.SBBBzS.....', 'SCCCCCCS....', '.STTTTS.....', '.STTSTS.....', '..STDS......',
-      '.SFUUESTTw..', 'SFUUUUES..w.', 'SFUUUUES...w', '.SvvovS...ef', '.SUSSUS...ff', '.SUS.SUS....', 'SaaS.Saa....']],
-    it: [[                      // vagon iter: adım 1
-      '...SSSS.....', '..SBBBzS....', '.SCCCCCCS...', '..STTTTS....', '..STTSTS....', '..SFUDS.....',
-      '.SFUUUETTT..', 'SFUUUUES....', 'SFUUUUES....', '.SvvovS.....', '.SUS.SUS....', 'SUS...SUS...', 'aaS....Saa..'],
-      [                         // adım 2
-      '...SSSS.....', '..SBBBzS....', '.SCCCCCCS...', '..STTTTS....', '..STTSTS....', '..SFUDS.....',
-      '.SFUUUETTT..', 'SFUUUUES....', 'SFUUUUES....', '.SvvovS.....', '.SUSSUS.....', '.SUS.SUS....', 'SaaS.Saa....']],
-    otur: [[                    // sandıkta dinlenir, fener yanında
-      '............', '............', '..SSSS......', '.SBBBzS.....', 'SCCCCCCS....', '.STTTTS.....',
-      '.STTSTS..S..', '..STDS..SzS.', '.SFUUESTSoS.', 'SFUUUUES.S..', 'SwwwwwwS....', 'SvSvvSvS....', 'SvvvvvvS....'],
+    kaz: [   // kazma yukarıda / vuruş
       [
-      '............', '............', '..SSSS......', '.SBBBzS.....', 'SCCCCCCS....', '.STTTTS.....',
-      '.STSSSS..S..', '..STDS..SoS.', '.SFUUESTSzS.', 'SFUUUUES.S..', 'SwwwwwwS....', 'SvSvvSvS....', 'SvvvvvvS....']]
+      '......SSSSS..SWWWWWS....', '....SSBBBBBSWWffffffWS..', '...SBBBBBBBWff..w...ffW.', '...SBBBBBBBfzzS.w....f..',
+      '..SCCCCCCCCCCCCSw.......', '...SSSSSSSSSSSS.w.......', '....SDTTTTTSTS.STTS.....', '....SDTTTTTTTTSSTTS.....',
+      '....SDDTTTTTTSSFUS......', '.....SDaaaaaSSFUS.......', '.....SFUUUUEUFUS........', '....SFUUUUUEEUS.........',
+      '...SFUUUUUUUES..........', '...SFUUUUUUUES..........', '...SFUUUUUUUES..........', '...SvvvvvovvvS..........',
+      '...SFUUUUUUEES..........', '....SFUSSUES............', '....SFUS.SES............', '....SUES.SES............',
+      '....SaaS.SaaS...........', '....SaaaSSaaaS..........', '....SSSSSSSSSS..........'],
+      [
+      '......SSSSS.............', '....SSBBBBBSS...........', '...SBBBBBBBBWS..........', '...SBBBBBBBBzzS.........',
+      '..SCCCCCCCCCCCCS....WW..', '...SSSSSSSSSSSS....fWWW.', '....SDTTTTTSTS....f.ffWW', '....SDTTTTTTTTS......ffW',
+      '....SDDTTTTTTS......w.ff', '.....SDaaaaaS......v...f', '.....SFUUUUES.SSS.w...f.', '....SFUUUUEUUUUUUSS.....',
+      '...SFUUUUUSEEUUUUTT.....', '...SFUUUUUUSSSSSSTT.....', '...SFUUUUUUUES...SS.....', '...SvvvvvovvvS..........',
+      '...SFUUUUUUEES..........', '....SFUSSUES............', '....SFUS.SES............', '....SUES.SES............',
+      '....SaaS.SaaS...........', '....SaaaSSaaaS..........', '....SSSSSSSSSS..........']],
+    yuru: [   // adım döngüsü (kat edilen yola göre)
+      [
+      '......SSSSS.............', '....SSBBBBBSS...........', '...SBBBBBBBBWS..........', '...SBBBBBBBBzzS.........',
+      '..SCCCCCCCCCCCCS........', '...SSSSSSSSSSSS.........', '....SDTTTTTSTS..........', '....SDTTTTTTTTS.........',
+      '....SDDTTTTTTS..........', '.....SDaaaaaS...........', '.....SFUUUUES...........', '....SFUUUUUUESSS........',
+      '...SFUUUUUEUUUUUSS......', '...SFUUUUUSEEUUUTTS.....', '...SFUUUUUUSSSSSTTS.....', '...SvvvvvovvvS..SS......',
+      '...SFUUUUUUEES..........', '...SFUUSSUUES...........', '..SFUS...SUES...........', '.SUES.....SEES..........',
+      '.SaaS......SaaS.........', 'SaaaS......SaaaS........', 'SSSS........SSSS........'],
+      [
+      '......SSSSS.............', '....SSBBBBBSS...........', '...SBBBBBBBBWS..........', '...SBBBBBBBBzzS.........',
+      '..SCCCCCCCCCCCCS........', '...SSSSSSSSSSSS.........', '....SDTTTTTSTS..........', '....SDTTTTTTTTS.........',
+      '....SDDTTTTTTS..........', '.....SDaaaaaS...........', '.....SFUUUUES...........', '....SFUUUUUUESSS........',
+      '...SFUUUUUEUUUUUSS......', '...SFUUUUUSEEUUUTTS.....', '...SFUUUUUUSSSSSTTS.....', '...SvvvvvovvvS..SS......',
+      '...SFUUUUUUEES..........', '....SFUUSUES............', '...SFUESUES.............', '..SEESSUES..............',
+      '..SaaS.SaaS.............', '..SSS.SaaaS.............', '......SSSSS.............'],
+      [
+      '......SSSSS.............', '....SSBBBBBSS...........', '...SBBBBBBBBWS..........', '...SBBBBBBBBzzS.........',
+      '..SCCCCCCCCCCCCS........', '...SSSSSSSSSSSS.........', '....SDTTTTTSTS..........', '....SDTTTTTTTTS.........',
+      '....SDDTTTTTTS..........', '.....SDaaaaaS...........', '.....SFUUUUES...........', '....SFUUUUUUESSS........',
+      '...SFUUUUUEUUUUUSS......', '...SFUUUUUSEEUUUTTS.....', '...SFUUUUUUSSSSSTTS.....', '...SvvvvvovvvS..SS......',
+      '...SFUUUUUUEES..........', '...SEUUSSUFES...........', '..SEES...SFUS...........', '.SEES.....SUFS..........',
+      '.SaaS......SaaS.........', 'SaaaS......SaaaS........', 'SSSS........SSSS........'],
+      [
+      '......SSSSS.............', '....SSBBBBBSS...........', '...SBBBBBBBBWS..........', '...SBBBBBBBBzzS.........',
+      '..SCCCCCCCCCCCCS........', '...SSSSSSSSSSSS.........', '....SDTTTTTSTS..........', '....SDTTTTTTTTS.........',
+      '....SDDTTTTTTS..........', '.....SDaaaaaS...........', '.....SFUUUUES...........', '....SFUUUUUUESSS........',
+      '...SFUUUUUEUUUUUSS......', '...SFUUUUUSEEUUUTTS.....', '...SFUUUUUUSSSSSTTS.....', '...SvvvvvovvvS..SS......',
+      '...SFUUUUUUEES..........', '....SFUUSUES............', '....SUFSEES.............', '...SUFSSEES.............',
+      '...SaaSSaaS.............', '..SaaaSSaaS.............', '..SSSSS.SS..............']],
+    dur: [   // el arabasını tutar
+      [
+      '......SSSSS.............', '....SSBBBBBSS...........', '...SBBBBBBBBWS..........', '...SBBBBBBBBzzS.........',
+      '..SCCCCCCCCCCCCS........', '...SSSSSSSSSSSS.........', '....SDTTTTTSTS..........', '....SDTTTTTTTTS.........',
+      '....SDDTTTTTTS..........', '.....SDaaaaaS...........', '.....SFUUUUES...........', '....SFUUUUUUESSS........',
+      '...SFUUUUUEUUUUUSS......', '...SFUUUUUSEEUUUTTS.....', '...SFUUUUUUSSSSSTTS.....', '...SvvvvvovvvS..SS......',
+      '...SFUUUUUUEES..........', '....SFUSSUES............', '....SFUS.SES............', '....SUES.SES............',
+      '....SaaS.SaaS...........', '....SaaaSSaaaS..........', '....SSSSSSSSSS..........']],
+    it: [   // vagon iter
+      [
+      '......SSSSS.............', '....SSBBBBBSS...........', '...SBBBBBBBBWS..........', '...SBBBBBBBBzzS.........',
+      '..SCCCCCCCCCCCCS........', '...SSSSSSSSSSSS.........', '....SDTTTTTSTS..........', '....SDTTTTTTTTS.........',
+      '....SDDTTTTTTS..........', '.....SDaaaaaS...........', '.....SFUUUUES.SSS.......', '....SFUUUUEUUUUUUSS.....',
+      '...SFUUUUUSEEUUUUTT.....', '...SFUUUUUUSSSSSSTT.....', '...SFUUUUUUUES...SS.....', '...SvvvvvovvvS..........',
+      '...SFUUUUUUEES..........', '...SFUUSSUUES...........', '..SFUS..SUUES...........', '.SUES.....SES...........',
+      'SaaS......SaaS..........', 'aaS.......SaaaS.........', 'SS........SSSSS.........'],
+      [
+      '......SSSSS.............', '....SSBBBBBSS...........', '...SBBBBBBBBWS..........', '...SBBBBBBBBzzS.........',
+      '..SCCCCCCCCCCCCS........', '...SSSSSSSSSSSS.........', '....SDTTTTTSTS..........', '....SDTTTTTTTTS.........',
+      '....SDDTTTTTTS..........', '.....SDaaaaaS...........', '.....SFUUUUES..SSS......', '....SFUUUUEUUUUUUUS.....',
+      '...SFUUUUUSEEUUUUUT.....', '...SFUUUUUUSSSSSSST.....', '...SFUUUUUUUES....S.....', '...SvvvvvovvvS..........',
+      '...SFUUUUUUEES..........', '...SFUUSSUUES...........', '..SFUS..SUUES...........', '.SUES.....SES...........',
+      'SaaS......SaaS..........', 'aaS.......SaaaS.........', 'SS........SSSSS.........']],
+    yukle: [   // arabaya taş yükler
+      [
+      '......SSSSS.............', '....SSBBBBBSS...........', '...SBBBBBBBBWS..........', '...SBBBBBBBBzzS.........',
+      '..SCCCCCCCCCCCCS........', '...SSSSSSSSSSSS.........', '....SDTTTTTSTS..........', '....SDTTTTTTTTS.........',
+      '....SDDTTTTTTS..........', '.....SDaaaaaS...........', '.....SFUUUUES...........', '....SFUUUUUUESS.........',
+      '...SFUUUUUEUUUUS........', '...SFUUUUUSEUUUUS.......', '...SFUUUUUUSSEUUUS......', '...SvvvvvovvvSSUTTS.....',
+      '...SFUUUUUUEES.STTS.....', '....SFUSSUES....SS......', '....SFUS.SES............', '....SUES.SES............',
+      '....SaaS.SaaS...........', '....SaaaSSaaaS..........', '....SSSSSSSSSS..........'],
+      [
+      '......SSSSS.............', '....SSBBBBBSS...........', '...SBBBBBBBBWS..........', '...SBBBBBBBBzzS.........',
+      '..SCCCCCCCCCCCCS........', '...SSSSSSSSSSSS.........', '....SDTTTTTSTS..........', '....SDTTTTTTTTSShh......',
+      '....SDDTTTTTTSShohS.....', '.....SDaaaaaS.STTS......', '.....SFUUUUES.STTS......', '....SFUUUUUUESUUS.......',
+      '...SFUUUUUUUSUUS........', '...SFUUUUUEUUUS.........', '...SFUUUUUEEUS..........', '...SvvvvvovvvS..........',
+      '...SFUUUUUUEES..........', '....SFUSSUES............', '....SFUS.SES............', '....SUES.SES............',
+      '....SaaS.SaaS...........', '....SaaaSSaaaS..........', '....SSSSSSSSSS..........']]
   };
-  // El arabası (12x7): işçinin önünde, sapları ellerinde; tekerlek önde. Boş ve dolu (kömür + altın parçası).
+  // El arabası (24x11, iki kat çözünürlük): sapları işçinin ellerinde, paslı kasa, ahşap teker. Boş ve dolu
   const EL_ARABASI = {
-    bos: ['vv..........', '.vv.........', '..vSSSSSSSS.', '..vSeeeeeeS.', '...SfffffS..', '...v..SSS...', '...v..SfS...'],
-    dolu: ['vv..........', '.vv.ghohg...', '..vShhgohhS.', '..vSghhhgoS.', '...SfffffS..', '...v..SSS...', '...v..SfS...']
+    bos: [
+      'ww......................', '.vww....................', '...vww..................', '.....vwSSSSSSSSSSSSSSS..',
+      '......SfWffWfffWffffWfS.', '.......SkkkkkkkkkkkkjS..', '.........SjjjjjjjjjS....', '..........SSSSSSSSS.....',
+      '..........vv....SwwS....', '..........vv...SwvvwS...', '................SwwS....'],
+    dolu: [
+      'ww......................', '.vww........hh.oo.......', '...vww....ghhhhonhh.....', '.....vwShhghhhhhhghhhS..',
+      '......SfhhhhhhhghhhhWfS.', '.......SkkkkkkkkkkkkjS..', '.........SjjjjjjjjjS....', '..........SSSSSSSSS.....',
+      '..........vv....SwwS....', '..........vv...SwvvwS...', '................SwwS....']
   };
   // Baret renkleri: sarı (B/C), kırmızı (k/j), beyaz (W/f), mor (N/M)
   const BARET = {sari: ['B', 'C'], kirmizi: ['k', 'j'], beyaz: ['W', 'f'], mor: ['N', 'M']};
   function isciKare(poz, k, renk) {
     const [a, b] = BARET[renk] || BARET.sari;
-    return ISCI[poz][k].map(r => r.replace(/B/g, a).replace(/C/g, b));
+    return ISCI[poz][k % ISCI[poz].length].map(r => r.replace(/B/g, a).replace(/C/g, b));
+  }
+  /** Scale2x (EPX) harita üzerinde: her piksel 2x2 olur, köşegen kenarlar yumuşar (Kazım'la aynı yöntem).
+   *  Tünel işçileri ve el arabası bununla Kazım boyuna büyütülür: özgün piksel = bir dünya birimi. */
+  const ikiKatBellek = new Map();
+  function ikiKat(harita, anahtar) {
+    if (anahtar && ikiKatBellek.has(anahtar)) return ikiKatBellek.get(anahtar);
+    const h = harita.length, w = Math.max(...harita.map(r => r.length)), a = (x, y) => (harita[y] && harita[y][x]) || '.';
+    const cikti = Array.from({length: h * 2}, () => Array(w * 2).fill('.'));
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const P = a(x, y), A = a(x, y - 1), B = a(x + 1, y), C = a(x - 1, y), D = a(x, y + 1);
+      cikti[2 * y][2 * x] = C === A && C !== D && A !== B ? A : P;
+      cikti[2 * y][2 * x + 1] = A === B && A !== C && B !== D ? B : P;
+      cikti[2 * y + 1][2 * x] = D === C && D !== B && C !== A ? C : P;
+      cikti[2 * y + 1][2 * x + 1] = B === D && B !== A && D !== C ? D : P;
+    }
+    const sonuc = cikti.map(r => r.join(''));
+    if (anahtar) ikiKatBellek.set(anahtar, sonuc);
+    return sonuc;
   }
   const AMETIST = [             // 7x6 ametist kümesi
     '...O...',
@@ -387,7 +507,7 @@
     'xxxxx',
     '.xxx.'];
 
-  // 3x5 rakamlar: derinlik tabelaları için
+  // 3x5 rakamlar: grafik ve dağılım etiketleri için
   const RAKAM = {
     '0': ['SSS', 'S.S', 'S.S', 'S.S', 'SSS'], '1': ['.S.', 'SS.', '.S.', '.S.', 'SSS'],
     '2': ['SSS', '..S', 'SSS', 'S..', 'SSS'], '3': ['SSS', '..S', 'SSS', '..S', 'SSS'],
@@ -419,6 +539,9 @@
     istatistik: [
       '................', '.........SS.....', '.........SS.....', '.....SS..SS.....', '.....SS..SS..SS.',
       '.SS..SS..SS..SS.', '.SS..SS..SS..SS.', '.SS..SS..SS..SS.', '.SSSSSSSSSSSSSS.', '................'],
+    gunluk: [                   // aşağı ok: bugünün kazısı (yere iner)
+      '................', '.......SS.......', '.......SS.......', '.......SS.......', '....SS.SS.SS....',
+      '.....SSSSSS.....', '......SSSS......', '.......SS.......', '..SSSSSSSSSSSS..', '................'],
     yardim: [
       '................', '.....SSSSS......', '....SS...SS.....', '.........SS.....', '.......SSS......',
       '......SS........', '......SS........', '................', '......SS........', '................'],
@@ -657,8 +780,8 @@
   }
 
   root.ZibilyonSprite = Object.freeze({
-    PALET, CEVHER, DINAMIT, KIVILCIM, KAFES, KAFES_ON, IKONLAR, GOVDE, KAZI, RAKAM,
-    MERDIVEN, SARKIT, KRISTAL, VAGON, EL_ARABASI, CIM_TUTAM, KULUBE, KULUBE_GUNDUZ, MAKARA, YIGIN, FENER, FOSIL, KEMIK, KULCE, ISCI, isciKare, AMETIST, CICEK,
+    PALET, CEVHER, DINAMIT, KIVILCIM, KAFES, KAFES_ON, KAFES2, KAFES_ON2, IKONLAR, GOVDE, KAZI, RAKAM,
+    MERDIVEN, SARKIT, KRISTAL, VAGON, EL_ARABASI, CIM_TUTAM, KULUBE, KULUBE_GUNDUZ, MAKARA, YIGIN, FENER, FOSIL, KEMIK, KULCE, ISCI, isciKare, ikiKat, AMETIST, CICEK,
     renk, tuval, ciz, kazim, yaz, cevher, svg, YILDIZ, CARPI, KILIT, KIRIK_KAZMA,
     temaDegisti() { onbellek = new Map(); },
     /** Statik ikon: harita -> data URL (ölçekli, bulanıklık yok). */

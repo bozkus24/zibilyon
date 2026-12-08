@@ -124,6 +124,9 @@ test('HTTP: GET, JSON dışı, yabancı origin, bozuk ve büyük gövde reddedil
     assert.equal((await httpHandler(r, svc)).status, code);
   const ok = await httpHandler(req(JSON.stringify({action: 'start', game: 'zibilyon'}), {origin: 'https://trpuzzle-zibilyon.netlify.app'}), svc);
   assert.equal(ok.status, 200); assert.equal(ok.headers.get('cache-control'), 'no-store');
+  // trpuzzle.com/zibilyon/ proxy'si: tarayıcı aynı kaynak sanır, Origin trpuzzle.com gelir
+  const tp = await httpHandler(req(JSON.stringify({action: 'start', game: 'zibilyon'}), {origin: 'https://trpuzzle.com', 'sec-fetch-site': 'same-origin'}), svc);
+  assert.equal(tp.status, 200);
   assert.equal((await httpHandler(req(JSON.stringify({action: 'start', game: 'harfle'})), svc)).status, 400);
 });
 

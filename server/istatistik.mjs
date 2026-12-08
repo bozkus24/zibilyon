@@ -66,9 +66,9 @@ export function createIstatistik({depo, onbellekMs = 30000, simdi = () => Date.n
     onbellek.delete(tarih);
     return oku(tarih);
   }
-  /** Kimliksiz geri bildirim: puan oturum başına bir (değiştirilebilir), soru fikri oturum başına en çok 3. */
-  async function geriBildirim({tur, tarih, id, deger, metin}) {
-    if (tur === 'puan') return depo.yaz('puan/' + tarih + '/' + id, {deger, zaman: simdi()});
+  /** Kimliksiz geri bildirim: puan (+ isteğe bağlı not) oturum başına bir kez, sonra değiştirilemez; soru fikri oturum başına en çok 3. */
+  async function geriBildirim({tur, tarih, id, deger, not, metin}) {
+    if (tur === 'puan') return depo.yaz('puan/' + tarih + '/' + id, not ? {deger, not, zaman: simdi()} : {deger, zaman: simdi()}, {yeni: true});
     for (let n = 0; n < 3; n++) if (await depo.yaz('fikir/' + tarih + '/' + id + '-' + n, {metin, zaman: simdi()}, {yeni: true})) return true;
     return false;
   }

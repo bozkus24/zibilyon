@@ -2,7 +2,7 @@
  * Tasarım sprites.js'teki 16x24 Kazım'dır (GOVDE, KAZI, SEVINC …). Her poz karesi Scale2x (EPX) ile 32x48'e
  * büyütülür: renkler ve şekil aynı kalır, çapraz kenarlar yumuşar. Sahne tuvali dünya çözünürlüğünde olduğundan
  * yarım piksel çizemez; bu yüzden Kazım tuvalin üstünde ayrı bir katmanda, kafesle aynı koordinatta durur.
- * Kafesin ön çubukları (KAFES_ON) da bu katmanda, Kazım'ın önünde çizilir.
+ * Kafes de bu katmanda iki kat çözünürlükte çizilir: arkası (KAFES2) Kazım'dan önce, ön çubukları (KAFES_ON2) sonra.
  *
  * KOSTÜMLER (seriyle kazanılır): her kostüm Kazım'ın palet renklerini değiştirir — anahtarlar sprites.js PALET'indeki
  * token adlarıdır (baret, tulum, ten …); yalnız Kazım'da değişir, dünya etkilenmez. `seri`: kazanmak için gereken
@@ -93,10 +93,11 @@
         if (a === son) return; son = a;
         x.clearRect(0, 0, 48, 64); x.imageSmoothingEnabled = false;
         const kk = KOSTUMLER[kostum];
+        x.drawImage(S.tuval(S.KAFES2, 'kafes2'), 0, 0);                            // kafesin arkası (çatı, tel örgü, döşeme)
         if (kk.parilti) { x.save(); x.shadowColor = kk.parilti; x.shadowBlur = 4; }    // özel kostüm: çevresinde ışıma
         x.drawImage(kare(kostum, durum, kareNo), 8, (4 - UST) * 2);                  // Kazım kafeste (4,4); 2x koordinat
         if (kk.parilti) x.restore();
-        x.drawImage(S.tuval(S.KAFES_ON, 'kafes-on'), 0, 0, 24, 32, 0, 0, 48, 64);   // ön çubuklar önde
+        x.drawImage(S.tuval(S.KAFES_ON2, 'kafes-on2'), 0, 0);                      // ön dikmeler ve güvenlik çubuğu önde
       },
       kostum(id) { kostum = KOSTUMLER[id] ? id : 'madenci'; son = ''; },
       get kostumId() { return kostum; }

@@ -1,11 +1,12 @@
 # Zibilyon
 
-Bağımsız, günlük Türkçe kazı ve bilgi oyunu. Her gün 7 kategori sorusu gelir
+Günlük Türkçe kazı ve bilgi oyunu (TrPuzzle'ın 9. oyunu). Her gün 7 kategori sorusu gelir
 ("Bir meyve söyle" gibi). Oyuncu en nadir doğru cevabı bulmaya çalışır; cevap ne kadar
 nadirse madenci Kazım o kadar derine iner (Toprak 100 m … Elmas 1.000 m, en çok 7.000 m).
 
-> **Durum:** Bağımsız site (trpuzzle bağlantısı kaldırıldı). Henüz canlıya alınmadı.
-> Adres şimdilik `trpuzzle-zibilyon.netlify.app`; değişirse `tools/sayfa_uret.py` (ADRES) ve `game.js` (ADRES) güncellenir.
+> **Durum:** Henüz canlıya alınmadı. Adres `trpuzzle.com/zibilyon/`: trpuzzlemain'deki proxy bu yolu
+> `trpuzzle-zibilyon.netlify.app` sitesine bağlar. Adres değişirse `tools/sayfa_uret.py` (ADRES) ve `game.js` (ADRES) güncellenir.
+> Sayfa alt yolda çalıştığı için bütün yollar göreli tutulur (`api/game`, başında `/` yok).
 
 ## Yapı
 
@@ -56,6 +57,6 @@ Anahtar repoya girmez. Kaybolursa katalog da yedek de açılamaz.
 
 ## Netlify (canlıya alma kararı verildiğinde)
 
-1. Bu repo için bir Netlify sitesi oluşturulur; adı `trpuzzle-zibilyon` olursa adres ayarı değişmez.
+1. Bu repo için bir Netlify sitesi oluşturulur; adı birebir `trpuzzle-zibilyon` olmalı (trpuzzlemain proxy'si bu ada bağlı).
 2. Ortam değişkeni `TRPUZZLE_SERVER_KEY` eklenir (`.env` içindeki değer).
 3. Kataloğun başlangıç tarihi (`takvim.json` → şu an 2026-12-01) ile `game.js` içindeki `BASLANGIC` aynı olmalıdır.

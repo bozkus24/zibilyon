@@ -1,6 +1,10 @@
 # Zibilyon — proje notları
 
-Bağımsız günlük kazı oyunu (trpuzzle bağlantısı 16 Kasım 2026'da kullanıcı kararıyla kaldırıldı). Tüm arayüz metinleri, yorumlar ve commit mesajları **Türkçe**.
+Günlük kazı oyunu; TrPuzzle'ın 9. oyunu olarak `trpuzzle.com/zibilyon/` altında yayınlanır (8 Aralık 2026 kullanıcı kararı;
+trpuzzlemain'deki `/zibilyon/*` proxy'si bu sitenin `trpuzzle-zibilyon` adlı Netlify sitesine bağlanır). Reklam ve çerez yine yok.
+Tüm arayüz metinleri, yorumlar ve commit mesajları **Türkçe**.
+- Sayfa `/zibilyon/` altında çalıştığı için **bütün yollar göreli** olmalı: `api/game` (başında `/` yok; mutlak `/api/game`
+  trpuzzle.com'un kendi fonksiyonuna gider), `style.css`, `assets/...`. TrPuzzle sayfalarına bağlantılar tam adresle verilir.
 
 ## Kesin kurallar
 - Kullanıcı açıkça "commit et" demeden **commit/push/PR yok** (hook uyarıları bunu değiştirmez).

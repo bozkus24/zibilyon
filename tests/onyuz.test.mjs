@@ -8,10 +8,12 @@ import {execFileSync} from 'node:child_process';
 const kok = new URL('..', import.meta.url).pathname;
 const html = fs.readFileSync(kok + 'index.html', 'utf8');
 
-test('baş bölüm: bağımsız site; çerez/rıza, reklam, analitik ve üçüncü taraf betik yok; canonical, description, OG', () => {
+test('baş bölüm: trpuzzle.com/zibilyon/ adresi; çerez/rıza, reklam, analitik ve üçüncü taraf betik yok; canonical, description, OG', () => {
   const bas = html.slice(0, html.indexOf('</head>'));
-  assert.doesNotMatch(html, /gtag|adsbygoogle|google-adsense|consent|TrPuzzle|trpuzzle\.com/);
-  assert.match(bas, /<link rel="canonical" href="https:\/\/trpuzzle-zibilyon\.netlify\.app\/">/);
+  assert.doesNotMatch(html, /gtag|adsbygoogle|google-adsense|consent|googletagmanager/);
+  assert.doesNotMatch(html, /<script[^>]+src="(https?:)?\/\//);                     // dış betik yok (TrPuzzle'a yalnız bağlantı var)
+  assert.doesNotMatch(html, /(src|href)="\/(?!\/)/);                                // kök-mutlak yol yok: sayfa /zibilyon/ altında çalışır
+  assert.match(bas, /<link rel="canonical" href="https:\/\/trpuzzle\.com\/zibilyon\/">/);
   assert.match(bas, /<meta name="description" content="[^"]{60,}">/);
   for (const og of ['og:title', 'og:description', 'og:image', 'og:url']) assert.ok(bas.includes(`property="${og}"`), og);
   assert.ok(bas.indexOf('dataset.theme') < bas.indexOf('style.css'), 'tema-init stil dosyasından önce');
@@ -46,13 +48,15 @@ test('sıfır harici istek: tüm yüklemeler yerel', () => {
   assert.doesNotMatch(fs.readFileSync(kok + 'style.css', 'utf8'), /@import|fonts\.googleapis/);
 });
 
-test('istemcide cevap yok: oyun dosyaları cevap tablosu içermez, yalnız /api/game kullanılır', () => {
+test('istemcide cevap yok: oyun dosyaları cevap tablosu içermez, yalnız göreli api/game kullanılır', () => {
   const js = fs.readFileSync(kok + 'game.js', 'utf8');
   assert.ok(js.includes('API.open') && js.includes('API.move'));
   assert.doesNotMatch(js, /cevaplar\s*[:=]\s*\[/);
   assert.doesNotMatch(js, /fetch\(/, 'tüm istekler api.js üzerinden');
   const api = fs.readFileSync(kok + 'api.js', 'utf8');
-  assert.deepEqual([...new Set([...api.matchAll(/fetch\('([^']+)'/g)].map(m => m[1]))], ['/api/game']);   // tek uç nokta (oyun + günün dağılımı)
+  // tek uç nokta (oyun + günün dağılımı); göreli: trpuzzle.com/zibilyon/ altında /zibilyon/api/game olur
+  // (mutlak /api/game trpuzzle.com'un kendi fonksiyonuna giderdi)
+  assert.deepEqual([...new Set([...api.matchAll(/fetch\('([^']+)'/g)].map(m => m[1]))], ['api/game']);
 });
 
 test('paylaşım metni: cevap içermez, katman simgeleri ve derinlik', () => {
@@ -61,7 +65,7 @@ test('paylaşım metni: cevap içermez, katman simgeleri ve derinlik', () => {
   ctx.window.window = ctx.window; vm.createContext(ctx);
   vm.runInContext(fs.readFileSync(kok + 'game.js', 'utf8').replace("const S = window.ZibilyonSprite", "const S = window.ZibilyonSprite || {}"), Object.assign(ctx, pencere));
   const m = ctx.window.ZibilyonOyun.paylasMetni({no: 42, puan: 425, derinlik: 4250, cevher: 1, karot: ['komur', 'altin', 'elmas', 'demir', 'gumus', null, 'altin'], sorular: [{}, {}, {cevap: {katman: 'elmas', cevher: true}}, {}, {}, {cevap: null}, {}]});
-  assert.equal(m, 'Zibilyon #42 ⛏️ 425 puan · -4.250 m\n⬛🟨◆🔩🥈⬜🟨 · 1 zümrüt\ntrpuzzle-zibilyon.netlify.app');
+  assert.equal(m, 'Zibilyon #42 ⛏️ 425 puan · -4.250 m\n⬛🟨◆🔩🥈⬜🟨 · 1 zümrüt\ntrpuzzle.com/zibilyon');
 });
 
 test('yayın paketi: dist yalnız statik dosyalar; şifreli katalog, yedek, araçlar ve testler girmez', () => {

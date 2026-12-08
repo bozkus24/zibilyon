@@ -7,19 +7,19 @@
 <meta name="description" content="Zibilyon: günlük Türkçe kazı ve bilgi oyunu. Yedi kategori sorusuna en nadir doğru cevabı ver, madenci Kazım'la derinlere in.">
 <meta name="theme-color" content="#17151b">
 <link rel="icon" type="image/png" href="favicon.png">
-<link rel="canonical" href="https://trpuzzle-zibilyon.netlify.app/">
+<link rel="canonical" href="https://trpuzzle.com/zibilyon/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Zibilyon">
 <meta property="og:title" content="Zibilyon">
 <meta property="og:description" content="Kategori sorusuna en nadir cevabı ver, derinlere kaz.">
-<meta property="og:image" content="https://trpuzzle-zibilyon.netlify.app/og.png?v=2">
+<meta property="og:image" content="https://trpuzzle.com/zibilyon/og.png?v=2">
 <meta property="og:image:width" content="512">
 <meta property="og:image:height" content="512">
-<meta property="og:url" content="https://trpuzzle-zibilyon.netlify.app/">
+<meta property="og:url" content="https://trpuzzle.com/zibilyon/">
 <meta name="twitter:card" content="summary">
 <meta name="twitter:title" content="Zibilyon">
 <meta name="twitter:description" content="Kategori sorusuna en nadir cevabı ver, derinlere kaz.">
-<meta name="twitter:image" content="https://trpuzzle-zibilyon.netlify.app/og.png?v=2">
+<meta name="twitter:image" content="https://trpuzzle.com/zibilyon/og.png?v=2">
 <script>
 /* Tema-init: oyun yalnız gece madenidir (ilk boyamadan önce; açık renkli yanıp sönme olmasın). */
 (function(){document.documentElement.dataset.theme="dark";if(location.hash!=="#arsiv")document.documentElement.classList.add("giris-acik");})();
@@ -29,6 +29,7 @@
 </head>
 <body>
 <canvas class="sahne piksel" id="sahne" role="img" aria-label="Maden kuyusu: madenci Kazım kafeste"></canvas>
+<canvas class="isci-katman piksel" id="isci-katman" aria-hidden="true"></canvas>
 <div class="kazim-katman" id="kazim" aria-hidden="true"></div>
 <div class="cetvel" id="cetvel" aria-hidden="true"></div>
 <div class="kazi-etiket" id="kazi-etiket" role="status" aria-live="polite" hidden></div>
@@ -89,7 +90,7 @@
       <canvas class="piksel" id="bugun-tuval" role="img"></canvas>
       <p class="bugun-alt" id="bugun-alt"></p>
     </div>
-    <h3 class="ara-baslik">Kazılan madenler <small>uzun sütun = nadir cevap</small></h3>
+    <h3 class="ara-baslik">Kazılan madenler <small>soru başına puan</small></h3>
     <div class="grafik" id="grafik"></div>
     <p class="sr" id="karot-sr"></p>
     <h3 class="ara-baslik">Unvanlar <small>skora göre</small></h3>
@@ -111,6 +112,11 @@
       </form>
       <p class="kapanis-baslik" id="puanla-baslik">BU KAZI NASILDI? 1 = İDARE EDER · 5 = HARİKA</p>
       <div class="puanla" id="puanla" role="group" aria-labelledby="puanla-baslik"></div>
+      <form class="fikir puan-not" id="puan-not-form" autocomplete="off" hidden>
+        <label class="kapanis-baslik" for="puan-not">NOTUN VAR MI? NE İYİYDİ, NE DEĞİLDİ</label>
+        <div class="fikir-satir"><input id="puan-not" maxlength="200" lang="tr" placeholder="üçüncü soru çok dardı…" enterkeyhint="send"><button class="fikir-gonder" type="submit">GÖNDER</button></div>
+      </form>
+      <p class="puan-tesekkur" id="puan-tesekkur" hidden>Teşekkürler! Puanın kaydedildi.</p>
     </div>
   </section>
 
@@ -146,15 +152,23 @@
   <div class="tuslar"><button class="tas vurgu" type="button" data-kapat>Anladım</button></div>
 </dialog>
 
-<dialog id="menu-modal" class="menu" aria-label="Menü">
-  <nav class="menu-liste" aria-label="Menü">
-    <p class="menu-baslik">ZİBİLYON</p>
-    <button type="button" id="giris-yardim"><img data-ikon="yardim" alt="">Nasıl oynanır?</button>
-    <button type="button" id="giris-arsiv"><img data-ikon="arsiv" alt="">Arşiv</button>
-    <button type="button" id="menu-istat"><img data-ikon="istatistik" alt="">İstatistikler</button>
-    <button type="button" id="menu-ayar"><img data-ikon="ayar" alt="">Ayarlar ve gizlilik</button>
+<dialog id="menu-modal" class="menu" aria-labelledby="menu-baslik">
+  <div class="menu-ust">
+    <div><p class="menu-ust-etiket">ZİBİLYON</p><h2 class="menu-baslik" id="menu-baslik">MENÜ</h2></div>
+    <button class="menu-kapat" type="button" data-kapat aria-label="Menüyü kapat">X</button>
+  </div>
+  <p class="menu-bolum">KAZIYA GİR</p>
+  <nav class="menu-izgara" aria-label="Menü">
+    <button type="button" id="menu-gunluk"><img data-ikon="gunluk" alt="">GÜNLÜK KAZI</button>
+    <button type="button" id="giris-arsiv"><img data-ikon="arsiv" alt="">ARŞİV</button>
+    <button type="button" id="menu-istat"><img data-ikon="istatistik" alt="">İSTATİSTİKLER</button>
+    <button type="button" id="menu-ayar"><img data-ikon="ayar" alt="">AYARLAR</button>
+    <button type="button" id="giris-yardim"><img data-ikon="yardim" alt="">NASIL OYNANIR</button>
   </nav>
-  <div class="tuslar"><button class="tas" type="button" data-kapat>Kapat</button></div>
+  <p class="menu-bolum">TRPUZZLE</p>
+  <a class="menu-trp" href="https://trpuzzle.com/">TÜM OYUNLAR</a>
+  <p class="menu-trp-alt"><a href="https://trpuzzle.com/hakkinda.html">Hakkında</a> · <a href="https://trpuzzle.com/iletisim.html">İletişim</a> · <a href="https://trpuzzle.com/gizlilik.html">Gizlilik</a> · <a href="https://trpuzzle.com/kosullar.html">Koşullar</a></p>
+  <p class="menu-alt">zibilyonda bir.</p>
 </dialog>
 
 <dialog id="kostum-modal" class="kostum-modal" aria-labelledby="kostum-baslik">

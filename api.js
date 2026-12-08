@@ -12,7 +12,7 @@
   async function istek(govde) {
     const kontrol = new AbortController(), zaman = setTimeout(() => kontrol.abort(), 15000);
     try {
-      const y = await fetch('/api/game', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(govde), cache: 'no-store', signal: kontrol.signal});
+      const y = await fetch('api/game', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(govde), cache: 'no-store', signal: kontrol.signal});
       if (y.status === 429) throw new Error('Çok hızlı denedin. Birkaç saniye bekleyip yeniden dene.');
       const veri = await y.json();
       if (!y.ok || !veri.token || !veri.view) throw new Error(MESAJ[veri.error] || 'Oyun sunucusuna ulaşılamadı. Cevabın kaybolmadı; yeniden dene.');
@@ -26,7 +26,7 @@
   async function dagilim(tarih) {
     const kontrol = new AbortController(), zaman = setTimeout(() => kontrol.abort(), 10000);
     try {
-      const y = await fetch('/api/game', {method: 'POST', headers: {'Content-Type': 'application/json'}, cache: 'no-store', signal: kontrol.signal,
+      const y = await fetch('api/game', {method: 'POST', headers: {'Content-Type': 'application/json'}, cache: 'no-store', signal: kontrol.signal,
         body: JSON.stringify({action: 'istatistik', game: 'zibilyon', ...(tarih ? {date: tarih} : {})})});
       const veri = await y.json();
       return y.ok && veri.istatistik ? veri.istatistik : null;
@@ -40,7 +40,7 @@
     /** Biten oyundan kimliksiz geri bildirim: {tur: 'puan', deger: 1-5} ya da {tur: 'fikir', metin}. Başarıda true. */
     async geriBildirim(oturum, govde) {
       try {
-        const y = await fetch('/api/game', {method: 'POST', headers: {'Content-Type': 'application/json'}, cache: 'no-store',
+        const y = await fetch('api/game', {method: 'POST', headers: {'Content-Type': 'application/json'}, cache: 'no-store',
           body: JSON.stringify({action: 'geri_bildirim', token: oturum.token, ...govde})});
         const v = await y.json(); return !!(y.ok && v.tamam);
       } catch { return false; }

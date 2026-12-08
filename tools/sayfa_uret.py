@@ -6,7 +6,7 @@ Kullanım: python3 tools/sayfa_uret.py
 from pathlib import Path
 
 KOK = Path(__file__).resolve().parent.parent
-ADRES = 'https://trpuzzle-zibilyon.netlify.app/'   # alan adı değişirse burası ve game.js içindeki ADRES
+ADRES = 'https://trpuzzle.com/zibilyon/'   # TrPuzzle /zibilyon/ yolu bu siteye vekâlet eder; değişirse burası ve game.js içindeki ADRES
 
 TEMA_INIT = '''<script>
 /* Tema-init: oyun yalnız gece madenidir (ilk boyamadan önce; açık renkli yanıp sönme olmasın). */
@@ -43,6 +43,7 @@ BAS = '''<!DOCTYPE html>
 '''
 
 UYGULAMA = '''<canvas class="sahne piksel" id="sahne" role="img" aria-label="Maden kuyusu: madenci Kazım kafeste"></canvas>
+<canvas class="isci-katman piksel" id="isci-katman" aria-hidden="true"></canvas>
 <div class="kazim-katman" id="kazim" aria-hidden="true"></div>
 <div class="cetvel" id="cetvel" aria-hidden="true"></div>
 <div class="kazi-etiket" id="kazi-etiket" role="status" aria-live="polite" hidden></div>
@@ -103,7 +104,7 @@ UYGULAMA = '''<canvas class="sahne piksel" id="sahne" role="img" aria-label="Mad
       <canvas class="piksel" id="bugun-tuval" role="img"></canvas>
       <p class="bugun-alt" id="bugun-alt"></p>
     </div>
-    <h3 class="ara-baslik">Kazılan madenler <small>uzun sütun = nadir cevap</small></h3>
+    <h3 class="ara-baslik">Kazılan madenler <small>soru başına puan</small></h3>
     <div class="grafik" id="grafik"></div>
     <p class="sr" id="karot-sr"></p>
     <h3 class="ara-baslik">Unvanlar <small>skora göre</small></h3>
@@ -125,6 +126,11 @@ UYGULAMA = '''<canvas class="sahne piksel" id="sahne" role="img" aria-label="Mad
       </form>
       <p class="kapanis-baslik" id="puanla-baslik">BU KAZI NASILDI? 1 = İDARE EDER · 5 = HARİKA</p>
       <div class="puanla" id="puanla" role="group" aria-labelledby="puanla-baslik"></div>
+      <form class="fikir puan-not" id="puan-not-form" autocomplete="off" hidden>
+        <label class="kapanis-baslik" for="puan-not">NOTUN VAR MI? NE İYİYDİ, NE DEĞİLDİ</label>
+        <div class="fikir-satir"><input id="puan-not" maxlength="200" lang="tr" placeholder="üçüncü soru çok dardı…" enterkeyhint="send"><button class="fikir-gonder" type="submit">GÖNDER</button></div>
+      </form>
+      <p class="puan-tesekkur" id="puan-tesekkur" hidden>Teşekkürler! Puanın kaydedildi.</p>
     </div>
   </section>
 
@@ -160,15 +166,23 @@ UYGULAMA = '''<canvas class="sahne piksel" id="sahne" role="img" aria-label="Mad
   <div class="tuslar"><button class="tas vurgu" type="button" data-kapat>Anladım</button></div>
 </dialog>
 
-<dialog id="menu-modal" class="menu" aria-label="Menü">
-  <nav class="menu-liste" aria-label="Menü">
-    <p class="menu-baslik">ZİBİLYON</p>
-    <button type="button" id="giris-yardim"><img data-ikon="yardim" alt="">Nasıl oynanır?</button>
-    <button type="button" id="giris-arsiv"><img data-ikon="arsiv" alt="">Arşiv</button>
-    <button type="button" id="menu-istat"><img data-ikon="istatistik" alt="">İstatistikler</button>
-    <button type="button" id="menu-ayar"><img data-ikon="ayar" alt="">Ayarlar ve gizlilik</button>
+<dialog id="menu-modal" class="menu" aria-labelledby="menu-baslik">
+  <div class="menu-ust">
+    <div><p class="menu-ust-etiket">ZİBİLYON</p><h2 class="menu-baslik" id="menu-baslik">MENÜ</h2></div>
+    <button class="menu-kapat" type="button" data-kapat aria-label="Menüyü kapat">X</button>
+  </div>
+  <p class="menu-bolum">KAZIYA GİR</p>
+  <nav class="menu-izgara" aria-label="Menü">
+    <button type="button" id="menu-gunluk"><img data-ikon="gunluk" alt="">GÜNLÜK KAZI</button>
+    <button type="button" id="giris-arsiv"><img data-ikon="arsiv" alt="">ARŞİV</button>
+    <button type="button" id="menu-istat"><img data-ikon="istatistik" alt="">İSTATİSTİKLER</button>
+    <button type="button" id="menu-ayar"><img data-ikon="ayar" alt="">AYARLAR</button>
+    <button type="button" id="giris-yardim"><img data-ikon="yardim" alt="">NASIL OYNANIR</button>
   </nav>
-  <div class="tuslar"><button class="tas" type="button" data-kapat>Kapat</button></div>
+  <p class="menu-bolum">TRPUZZLE</p>
+  <a class="menu-trp" href="https://trpuzzle.com/">TÜM OYUNLAR</a>
+  <p class="menu-trp-alt"><a href="https://trpuzzle.com/hakkinda.html">Hakkında</a> · <a href="https://trpuzzle.com/iletisim.html">İletişim</a> · <a href="https://trpuzzle.com/gizlilik.html">Gizlilik</a> · <a href="https://trpuzzle.com/kosullar.html">Koşullar</a></p>
+  <p class="menu-alt">zibilyonda bir.</p>
 </dialog>
 
 <dialog id="kostum-modal" class="kostum-modal" aria-labelledby="kostum-baslik">

@@ -6,7 +6,8 @@ import {seal, unseal} from './crypto.mjs';
 import {play, SORU_SAYISI, SORU_BASI_DENEME} from './motor.mjs';
 
 export const LIMIT = SORU_SAYISI * SORU_BASI_DENEME; // 84: oturum başına en çok hamle
-export const IZINLI_ORIGIN = new Set(['https://trpuzzle-zibilyon.netlify.app']);
+// Oyuncular trpuzzle.com/zibilyon/ üzerinden gelir (proxy): tarayıcı Origin olarak trpuzzle.com gönderir.
+export const IZINLI_ORIGIN = new Set(['https://trpuzzle.com', 'https://www.trpuzzle.com', 'https://trpuzzle-zibilyon.netlify.app']);
 const dateKey = d => new Date(d.getTime() + 10800000).toISOString().slice(0, 10); // Europe/Istanbul (UTC+3)
 function validDate(s) { return typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && Number.isFinite(Date.parse(s)) && new Date(s).toISOString().slice(0, 10) === s; }
 function ensure(c, code = 'INVALID_REQUEST') { if (!c) throw new Error(code); }
@@ -29,9 +30,14 @@ export function createService({data, key, clock = () => new Date()}) {
     if (body.action === 'geri_bildirim') {   // biten oyundan kimliksiz puan (1-5) ya da soru fikri; yazma httpHandler'da
       const ses = unseal(body.token, key); validateSession(ses);
       ensure(play(ses, data).done, 'INVALID_REQUEST');
-      if (body.tur === 'puan') { ensure(Number.isInteger(body.deger) && body.deger >= 1 && body.deger <= 5); return {geriBildirim: {tur: 'puan', tarih: ses.date, id: ses.id, deger: body.deger}}; }
+      const temiz = (t, n) => t.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
+      if (body.tur === 'puan') {   // puan ve isteğe bağlı not birlikte, bir kez gönderilir (sonra değiştirilemez)
+        ensure(Number.isInteger(body.deger) && body.deger >= 1 && body.deger <= 5);
+        ensure(body.not === undefined || typeof body.not === 'string');
+        return {geriBildirim: {tur: 'puan', tarih: ses.date, id: ses.id, deger: body.deger, not: temiz(body.not || '', 200)}};
+      }
       ensure(body.tur === 'fikir' && typeof body.metin === 'string');
-      const metin = body.metin.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80);
+      const metin = temiz(body.metin, 80);
       ensure(metin.length >= 3);
       return {geriBildirim: {tur: 'fikir', tarih: ses.date, id: ses.id, metin}};
     }
