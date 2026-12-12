@@ -2,9 +2,9 @@
 
 Günlük kazı oyunu. **Bağımsız bir oyundur, TrPuzzle'ın parçası değildir** (10 Aralık 2026 kullanıcı kararı): arayüzde,
 sayfa etiketlerinde ve paylaşım metninde TrPuzzle adı, adresi ya da bağlantısı olmaz. Alan adı henüz belli değil; belli olunca
-`game.js` ADRES ve `tools/sayfa_uret.py` (canonical/og etiketleri) güncellenir, `server/service.mjs` IZINLI_ORIGIN'den
-trpuzzle.com adresleri çıkarılır. Alan adı gelene kadar oyun trpuzzle.com/zibilyon/ proxy'si üzerinden de oynanıyor
-(geçici izin, 12 Aralık kullanıcı kararı); trpuzzlemain #28 (proxy'yi kaldırır) o güne kadar birleştirilmez.
+`game.js` ADRES ve `tools/sayfa_uret.py` (canonical/og etiketleri) güncellenir. trpuzzle.com/zibilyon/ proxy'si kaldırıldı
+(trpuzzlemain #28) ve `server/service.mjs` IZINLI_ORIGIN boştur: gizlilik ve depolama TrPuzzle'dan tam ayrı kalsın diye
+oyun başka bir sitenin altında sunulmaz (12 Aralık kullanıcı kararı).
 Netlify canlı dalı `main`'dir: çalışma dalına push yalnız önizleme üretir, canlıya PR birleşince çıkar.
 Gizlilik bilgisi `gizlilik.html` sayfasında (menüde kısa not ve bağlantı); oyunun sakladığı veri değişirse o sayfa da değişir. Reklam ve çerez yok. Tüm arayüz metinleri, yorumlar ve commit mesajları **Türkçe**.
 - **Bütün yollar göreli** olmalı (oyun bir alt yolda da sunulabilir): `api/game` (başında `/` yok), `style.css`, `assets/...`.
