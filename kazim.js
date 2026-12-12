@@ -1,12 +1,11 @@
-/* Zibilyon — Kazım: piksel sanat madenci, sahneden İKİ KAT çözünürlükte.
- * Tasarım sprites.js'teki 16x24 Kazım'dır (GOVDE, KAZI, SEVINC …). Her poz karesi Scale2x (EPX) ile 32x48'e
- * büyütülür: renkler ve şekil aynı kalır, çapraz kenarlar yumuşar. Sahne tuvali dünya çözünürlüğünde olduğundan
- * yarım piksel çizemez; bu yüzden Kazım tuvalin üstünde ayrı bir katmanda, kafesle aynı koordinatta durur.
- * Kafes de bu katmanda iki kat çözünürlükte çizilir: arkası (KAFES2) Kazım'dan önce, ön çubukları (KAFES_ON2) sonra.
+/* Zibilyon — Kazım: piksel sanat madenci, sahneyle AYNI ince ızgarada (1 harita pikseli = 1 ince piksel = yarım dünya birimi).
+ * Tasarım sprites.js'teki 32x48 GOVDE_INCE'dir (pozlar: KAZI, SEVINC … iki kat koordinatta). Kazım ve kafes, tuvalin üstünde ayrı bir katmanda
+ * (kafesle aynı koordinatta) durur: kafesin arkası (KAFES) Kazım'dan önce, ön çubukları (KAFES_ON) sonra çizilir.
+ * Sahnenin bütünü ince ızgarada çizildiği için Kazım ve kafes de 2x çözünürlüktedir (32x52 poz, 48x64 kafes).
  *
  * KOSTÜMLER (seriyle kazanılır): her kostüm Kazım'ın palet renklerini değiştirir — anahtarlar sprites.js PALET'indeki
  * token adlarıdır (baret, tulum, ten …); yalnız Kazım'da değişir, dünya etkilenmez. `seri`: kazanmak için gereken
- * en iyi seri (gün). İsteğe bağlı `ek`: [[x, y, harita]] (16x24 koordinatında, Kazım'ın üstüne bindirilir).
+ * en iyi seri (gün). İsteğe bağlı `ek`: [[x, y, harita]] (16x24 koordinatında, EPX ile ince çizilip bindirilir).
  */
 (function (root) {
   'use strict';
@@ -23,36 +22,17 @@
     zumrut: {ad: 'Zümrüt Efsanesi', seri: 150, parilti: '#3dffa0', isilti: '#d6ffe9', renk: {baret: '#62f5a6', 'baret-2': '#14a35a', tulum: '#22b468', 'tulum-2': '#0b6a3a', 'tulum-3': '#86f7bd', fener: '#e2fff0', 'altin-3': '#d6ffe9', 'kaya-3': '#a6ffd0', 'kaya-2': '#22b468'}}
   };
   const SIRA = Object.keys(KOSTUMLER);
-  const GEN = 16, YUK = 26, UST = 1;   // poz karesi; zıplamada 1 piksel yukarı taşabilir diye üstte 1 satır pay
+  const GEN = 32, YUK = 52, UST = 2;   // ince poz karesi; zıplamada 2 ince piksel yukarı taşabilir diye üstte pay
 
-  /** Scale2x (EPX): her pikseli 2x2'ye böler; komşu renkler eşleşen köşeleri yumuşatır. Saydam = 0. */
-  function scale2x(kaynak, w, h) {
-    const hedef = new Uint32Array(w * h * 4), W2 = w * 2;
-    const al = (x, y) => (x < 0 || y < 0 || x >= w || y >= h) ? 0 : kaynak[y * w + x];
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-      const P = kaynak[y * w + x], A = al(x, y - 1), B = al(x + 1, y), C = al(x - 1, y), D = al(x, y + 1);
-      let e0 = P, e1 = P, e2 = P, e3 = P;
-      if (C === A && C !== D && A !== B) e0 = A;
-      if (A === B && A !== C && B !== D) e1 = B;
-      if (D === C && D !== B && C !== A) e2 = C;
-      if (B === D && B !== A && D !== C) e3 = D;
-      const o = (y * 2) * W2 + x * 2;
-      hedef[o] = e0; hedef[o + 1] = e1; hedef[o + W2] = e2; hedef[o + W2 + 1] = e3;
-    }
-    return hedef;
-  }
   const rgb = c => { const x = document.createElement('canvas').getContext('2d'); x.fillStyle = c; const h = x.fillStyle; return h.startsWith('#') ? [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)) : null; };
 
   const kucuk = () => { const c = document.createElement('canvas'); c.width = GEN; c.height = YUK; return c; };
-  let tamponK = null;
-  /** Kostümlü poz karesi: 32x52 tuval (Scale2x). kilitli: koyu siluet (kazanılmamış kostüm önizlemesi). */
+  /** Kostümlü poz karesi: 32x52 tuval (1 piksel = 1 ince piksel). kilitli: koyu siluet (kazanılmamış kostüm önizlemesi). */
   function kare(kostumId, durum, kareNo, kilitli = false) {
     const k = KOSTUMLER[kostumId] || KOSTUMLER.madenci;
-    tamponK = tamponK || kucuk();
-    const kx = tamponK.getContext('2d', {willReadFrequently: true});
-    kx.clearRect(0, 0, GEN, YUK);
-    S.kazim(kx, 0, UST, durum, kareNo);
-    for (const [ex, ey, harita] of k.ek || []) kx.drawImage(S.tuval(harita), ex, ey + UST);
+    const c = kucuk(), kx = c.getContext('2d', {willReadFrequently: true});
+    S.kazimInce(kx, 0, UST, durum, kareNo);
+    for (const [ex, ey, harita] of k.ek || []) kx.drawImage(S.tuvalInce(harita), ex * 2, ey * 2 + UST);
     const img = kx.getImageData(0, 0, GEN, YUK), v = img.data, m = new Map();
     for (const [token, yeni] of Object.entries(k.renk || {})) { const a = rgb(S.renk(token)), b = rgb(yeni); if (a && b) m.set(a.join(','), b); }
     const sil = kilitli ? rgb(S.renk('kaya-2')) : null;
@@ -61,15 +41,10 @@
       const y = sil || m.get(v[i] + ',' + v[i + 1] + ',' + v[i + 2]);
       if (y) { v[i] = y[0]; v[i + 1] = y[1]; v[i + 2] = y[2]; }
     }
-    const c = document.createElement('canvas'); c.width = GEN * 2; c.height = YUK * 2;
-    const cx = c.getContext('2d');
-    cx.putImageData(new ImageData(new Uint8ClampedArray(scale2x(new Uint32Array(v.buffer), GEN, YUK).buffer), GEN * 2, YUK * 2), 0, 0);
-    if (k.isilti && !kilitli) {   // yıldız parıltıları: iki kare dönüşümlü (baret, omuz, bacak)
-      const P = kareNo % 2 ? [[11, 6], [25, 22], [7, 33]] : [[21, 4], [8, 19], [24, 37]];
-      for (const [px, py] of P) {
-        cx.fillStyle = k.isilti; cx.fillRect(px - 1, py, 3, 1); cx.fillRect(px, py - 1, 1, 3);
-        cx.fillStyle = '#ffffff'; cx.fillRect(px, py, 1, 1);
-      }
+    kx.putImageData(img, 0, 0);
+    if (k.isilti && !kilitli) {   // yıldız parıltıları: iki kare dönüşümlü (baret, omuz, bacak); küçük artı, ortası beyaz
+      const P = kareNo % 2 ? [[11, 7], [24, 23], [7, 33]] : [[21, 5], [9, 19], [24, 37]];
+      for (const [px, py] of P) { kx.fillStyle = k.isilti; kx.fillRect(px - 1, py, 3, 1); kx.fillRect(px, py - 1, 1, 3); kx.fillStyle = '#ffffff'; kx.fillRect(px, py, 1, 1); }
     }
     return c;
   }
@@ -93,16 +68,16 @@
         if (a === son) return; son = a;
         x.clearRect(0, 0, 48, 64); x.imageSmoothingEnabled = false;
         const kk = KOSTUMLER[kostum];
-        x.drawImage(S.tuval(S.KAFES2, 'kafes2'), 0, 0);                            // kafesin arkası (çatı, tel örgü, döşeme)
+        x.drawImage(S.tuval(S.KAFES_INCE, 'kafes-i'), 0, 0);                     // kafesin arkası (çatı, tel örgü, döşeme)
         if (kk.parilti) { x.save(); x.shadowColor = kk.parilti; x.shadowBlur = 4; }    // özel kostüm: çevresinde ışıma
-        x.drawImage(kare(kostum, durum, kareNo), 8, (4 - UST) * 2);                  // Kazım kafeste (4,4); 2x koordinat
+        x.drawImage(kare(kostum, durum, kareNo), 8, 8 - UST);                        // Kazım kafeste (8,8)
         if (kk.parilti) x.restore();
-        x.drawImage(S.tuval(S.KAFES_ON2, 'kafes-on2'), 0, 0);                      // ön dikmeler ve güvenlik çubuğu önde
+        x.drawImage(S.tuval(S.KAFES_ON_INCE, 'kafes-on-i'), 0, 0);               // ön dikmeler ve güvenlik çubuğu önde
       },
       kostum(id) { kostum = KOSTUMLER[id] ? id : 'madenci'; son = ''; },
       get kostumId() { return kostum; }
     };
   }
 
-  root.ZibilyonKazim = Object.freeze({kur, kare, KOSTUMLER, SIRA, scale2x});
+  root.ZibilyonKazim = Object.freeze({kur, kare, KOSTUMLER, SIRA});
 })(window);

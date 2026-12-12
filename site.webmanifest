@@ -1,0 +1,17 @@
+{
+  "name": "Zibilyon",
+  "short_name": "Zibilyon",
+  "description": "Günlük Türkçe kazı ve bilgi oyunu: en nadir doğru cevabı ver, derinlere kaz.",
+  "lang": "tr",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#17151b",
+  "theme_color": "#17151b",
+  "icons": [
+    {"src": "favicon.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}

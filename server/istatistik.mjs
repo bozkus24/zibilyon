@@ -14,6 +14,7 @@ export function bellekDeposu() {
   const m = new Map(); let sayac = 0;
   return {
     anahtarlar: () => m.keys(),   // yalnız testler için
+    async listele(onek) { return [...m.keys()].filter(a => a.startsWith(onek)).sort(); },   // geri bildirim okuyucu (tools/geri_bildirim.mjs)
     async oku(a) { return m.has(a) ? {deger: structuredClone(m.get(a).deger), etag: m.get(a).etag} : null; },
     async yaz(a, deger, kosul = {}) {
       const var_ = m.get(a);

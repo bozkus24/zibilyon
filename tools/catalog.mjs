@@ -1,4 +1,4 @@
-// Zibilyon şifreli katalog bakımı (trpuzzlemain/tools/catalog.mjs deseni).
+// Zibilyon şifreli katalog bakımı.
 //   node tools/catalog.mjs anahtar   -> .env içinde TRPUZZLE_SERVER_KEY yoksa üretir (0600)
 //   node tools/catalog.mjs encrypt   -> .server-private/zibilyon/cikti/{katalog,takvim}.json -> server/catalog.enc
 //   node tools/catalog.mjs dogrula   -> server/catalog.enc çözülür, yapı denetlenir (düz metin yazılmaz)

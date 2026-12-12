@@ -1,16 +1,19 @@
 #!/usr/bin/env python3
-"""index.html üretir. Zibilyon bağımsız bir oyundur: çerez/rıza bloğu, reklam etiketi,
+"""index.html, 404.html ve metin sayfalarını (tools/metin_sayfalari.py: hakkinda.html, gizlilik.html) üretir. Zibilyon bağımsız bir oyundur: çerez/rıza bloğu, reklam etiketi,
 üçüncü taraf betik ya da başka bir siteye bağımlılık yoktur.
 Kullanım: python3 tools/sayfa_uret.py
 """
 from pathlib import Path
 
+import metin_sayfalari
+
 KOK = Path(__file__).resolve().parent.parent
-ADRES = 'https://trpuzzle.com/zibilyon/'   # TrPuzzle /zibilyon/ yolu bu siteye vekâlet eder; değişirse burası ve game.js içindeki ADRES
+# Alan adı henüz belli değil: canonical, og:url ve mutlak adres isteyen görsel etiketleri (og:image, twitter:image)
+# adres belli olunca eklenecek (game.js paylaşım metnine de). Sayfa içi bütün yollar göreli.
 
 TEMA_INIT = '''<script>
 /* Tema-init: oyun yalnız gece madenidir (ilk boyamadan önce; açık renkli yanıp sönme olmasın). */
-(function(){document.documentElement.dataset.theme="dark";if(location.hash!=="#arsiv")document.documentElement.classList.add("giris-acik");})();
+(function(){document.documentElement.dataset.theme="dark";try{if(JSON.parse(localStorage.getItem("zibilyon.ayarlar")||"{}").renkKoru)document.documentElement.dataset.renk="koru";}catch(e){}if(location.hash!=="#arsiv")document.documentElement.classList.add("giris-acik");var h=document.documentElement;h.classList.add("yukleniyor");setTimeout(function(){h.classList.remove("yukleniyor");},4000);})();
 </script>'''
 
 BAS = '''<!DOCTYPE html>
@@ -22,19 +25,16 @@ BAS = '''<!DOCTYPE html>
 <meta name="description" content="Zibilyon: günlük Türkçe kazı ve bilgi oyunu. Yedi kategori sorusuna en nadir doğru cevabı ver, madenci Kazım'la derinlere in.">
 <meta name="theme-color" content="#17151b">
 <link rel="icon" type="image/png" href="favicon.png">
-<link rel="canonical" href="{adres}">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="site.webmanifest">
+<meta name="apple-mobile-web-app-title" content="Zibilyon">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Zibilyon">
 <meta property="og:title" content="Zibilyon">
 <meta property="og:description" content="Kategori sorusuna en nadir cevabı ver, derinlere kaz.">
-<meta property="og:image" content="{adres}og.png?v=2">
-<meta property="og:image:width" content="512">
-<meta property="og:image:height" content="512">
-<meta property="og:url" content="{adres}">
 <meta name="twitter:card" content="summary">
 <meta name="twitter:title" content="Zibilyon">
 <meta name="twitter:description" content="Kategori sorusuna en nadir cevabı ver, derinlere kaz.">
-<meta name="twitter:image" content="{adres}og.png?v=2">
 {tema}
 <link rel="preload" href="assets/fonts/jersey-10-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
@@ -56,22 +56,27 @@ UYGULAMA = '''<canvas class="sahne piksel" id="sahne" role="img" aria-label="Mad
   <button class="ikon-tus kose-sabit sol" id="sonuc-menu" type="button" aria-label="Menü" aria-haspopup="dialog"><img data-ikon="menu" alt=""></button>
   <button class="ikon-tus kose-sabit sag" id="sonuc-ayar" type="button" aria-label="Ayarlar" aria-haspopup="dialog"><img data-ikon="ayar" alt=""></button>
   <button class="ikon-tus kose-sabit sag alt1" id="sonuc-ses" type="button" data-ses-tus aria-label="Ses efektleri: açık" aria-pressed="true"><img data-ikon="ses" alt=""></button>
-  <button class="ikon-tus kose-sabit sag alt2" id="sonuc-kostum" type="button" aria-label="Kostümler" aria-haspopup="dialog"><img data-ikon="kostum" alt=""></button>
 </div>
 <div id="giris" class="acilis">
   <button class="ikon-tus kose sol" id="menu-ac" type="button" aria-label="Menü" aria-haspopup="dialog"><img data-ikon="menu" alt=""></button>
   <button class="ikon-tus kose sag" id="giris-ayar" type="button" aria-label="Ayarlar" aria-haspopup="dialog"><img data-ikon="ayar" alt=""></button>
   <button class="ikon-tus kose sag alt1" id="giris-ses" type="button" data-ses-tus aria-label="Ses efektleri: açık" aria-pressed="true"><img data-ikon="ses" alt=""></button>
-  <button class="ikon-tus kose sag alt2" id="giris-kostum" type="button" aria-label="Kostümler" aria-haspopup="dialog"><img data-ikon="kostum" alt=""></button>
   <div class="acilis-icerik">
     <div class="acilis-ust">
       <h1 class="acilis-logo">ZİBİLYON</h1>
-      <p class="acilis-tag">En nadir cevabı ver, derinlere kaz.</p>
+      <p class="acilis-alt-baslik"><span>GÜNLÜK KAZI</span></p>
+      <p class="acilis-tag">7 soru · 25 saniye · nadir cevap daha derine</p>
     </div>
     <div class="acilis-alt">
+      <button class="acilis-nasil" id="giris-nasil" type="button" aria-haspopup="dialog">NASIL OYNANIR</button>
       <button class="tas vurgu acilis-basla" id="giris-basla" type="button">Kazmaya Başla</button>
-      <p class="acilis-gun" id="giris-gun"></p>
-      <p class="acilis-istat" id="giris-istat"></p>
+      <div class="acilis-satir">
+        <p class="acilis-gun"><span id="giris-gun"></span><span class="acilis-seri" id="giris-seri"></span></p>
+        <div class="acilis-tuslar">
+          <button class="tas" id="giris-arsiv-ac" type="button">ARŞİV</button>
+          <button class="tas" id="giris-istat-ac" type="button" aria-haspopup="dialog">İSTATİSTİK</button>
+        </div>
+      </div>
     </div>
   </div>
 </div>
@@ -117,7 +122,7 @@ UYGULAMA = '''<canvas class="sahne piksel" id="sahne" role="img" aria-label="Mad
     <h3 class="ara-baslik">Cevapların nadirliği <small>bir soruya dokun, tüm cevapları gör</small></h3>
     <ol class="defter" id="defter"></ol>
     <div class="kapanis">
-      <p class="kapanis-baslik">SEYİR DEFTERİ</p>
+      <p class="kapanis-baslik">KAZI DEFTERİ</p>
       <div class="istat" id="istat"></div>
       <p class="sonraki" id="sonraki"></p>
       <form class="fikir" id="fikir-form" autocomplete="off">
@@ -147,23 +152,19 @@ UYGULAMA = '''<canvas class="sahne piksel" id="sahne" role="img" aria-label="Mad
   </section>
 </main>
 
-<dialog id="yardim-modal" aria-labelledby="yardim-baslik">
-  <h2 id="yardim-baslik">Nasıl oynanır?</h2>
-  <p>Her gün <b>7 soru</b> gelir: “Bir meyve söyle” gibi. Her soru için <b>25 saniyen</b> var. Aklına gelen <b>tek</b> cevabı yaz, “Kaz”a bas.</p>
-  <p>Cevabın ne kadar <b>nadir</b>sa o kadar derine inersin. Herkesin söyleyeceği cevaplar yüzeyde kalır, kimsenin aklına gelmeyenler elmasa ulaşır.</p>
-  <table class="katman-tablo"><tbody>
-    <tr><td><span data-cevher="zumrut" data-olcek="1.5"></span></td><td><b>Zibilyonda bir</b></td><td>+1.000 m</td><td>zümrüt: her soruda tek cevap, elle seçilir</td></tr>
-    <tr><td><span data-cevher="elmas" data-olcek="1.5"></span></td><td><b>Elmas</b></td><td>+850 m</td><td>çok derin: neredeyse kimsenin aklına gelmez</td></tr>
-    <tr><td><span data-cevher="altin" data-olcek="1.5"></span></td><td><b>Altın</b></td><td>+600 m</td><td>çok nadir</td></tr>
-    <tr><td><span data-cevher="gumus" data-olcek="1.5"></span></td><td><b>Gümüş</b></td><td>+300 m</td><td>nadir</td></tr>
-    <tr><td><span data-cevher="demir" data-olcek="1.5"></span></td><td><b>Demir</b></td><td>+150 m</td><td>fazla zekice: “kimse bilmez” sanılan ama herkesin söylediği</td></tr>
-    <tr><td><span data-cevher="komur" data-olcek="1.5"></span></td><td><b>Kömür</b></td><td>+100 m</td><td>sıradan: herkesin ilk aklına gelen</td></tr>
-  </tbody></table>
-  <p>Her soruda <b>tek bir cevap</b> “Zibilyonda bir”dir: maden karşılığı nadir bir <b>zümrüt</b> <span data-yildiz="2"></span>. Onu bulursan kart yeşil parıldar.</p>
-  <p>Kabul edilmeyen cevapta süre işlemeye devam eder; tekrar deneyebilirsin. Fitil sönerse o soru 0 metre.</p>
-  <p>Günde <b>tek kazı</b>: yedi sorunun derinlikleri toplanır, kusursuz gün 7.000 metrede biter.</p>
+<dialog id="yardim-modal" class="yardim-modal" aria-labelledby="yardim-baslik">
+  <div class="modal-ust"><h2 id="yardim-baslik">NASIL OYNANIR</h2><button class="menu-kapat" type="button" data-kapat aria-label="Kapat">X</button></div>
+  <ul class="yardim-liste">
+    <li>HER GÜN 7 SORU VAR, HERKES AYNI SORULARI ALIR.</li>
+    <li>HER SORU İÇİN 25 SANİYEN VAR.</li>
+    <li>CEVABIN NE KADAR AZ KİŞİNİN AKLINA GELİRSE O KADAR DERİNE KAZARSIN.</li>
+    <li>HERKESİN SÖYLEDİĞİ CEVAP KÖMÜRDE KALIR.</li>
+    <li>“BUNU KİMSE BİLMEZ” DEDİĞİN CEVAP ÇOĞU ZAMAN DEMİR ÇIKAR.</li>
+    <li>HER SORUNUN TEK BİR ZÜMRÜDÜ VAR. BULURSAN EN DERİNE İNERSİN.</li>
+    <li>GÜNDE BİR KAZI HAKKIN VAR. KUSURSUZ BİR GÜN 7.000 METREDE BİTER.</li>
+  </ul>
+  <p class="yardim-daha"><a href="hakkinda.html">Puanlar ve sık sorulanlar →</a></p>
   <p class="kaynak-not"><small>Veri kaynakları: wordfreq (CC BY-SA 4.0), Vikiveri ve Wikimedia (CC0). Yazı tipi: Jersey 10 (SIL OFL 1.1). Tüm çizimler Zibilyon'a özgüdür.</small></p>
-  <div class="tuslar"><button class="tas vurgu" type="button" data-kapat>Anladım</button></div>
 </dialog>
 
 <dialog id="menu-modal" class="menu" aria-labelledby="menu-baslik">
@@ -177,11 +178,12 @@ UYGULAMA = '''<canvas class="sahne piksel" id="sahne" role="img" aria-label="Mad
     <button type="button" id="giris-arsiv"><img data-ikon="arsiv" alt="">ARŞİV</button>
     <button type="button" id="menu-istat"><img data-ikon="istatistik" alt="">İSTATİSTİKLER</button>
     <button type="button" id="menu-ayar"><img data-ikon="ayar" alt="">AYARLAR</button>
-    <button type="button" id="giris-yardim"><img data-ikon="yardim" alt="">NASIL OYNANIR</button>
+    <button type="button" id="menu-kostum"><img data-ikon="kostum" alt="">KOSTÜMLER</button>
   </nav>
-  <p class="menu-bolum">TRPUZZLE</p>
-  <a class="menu-trp" href="https://trpuzzle.com/">TÜM OYUNLAR</a>
-  <p class="menu-trp-alt"><a href="https://trpuzzle.com/hakkinda.html">Hakkında</a> · <a href="https://trpuzzle.com/iletisim.html">İletişim</a> · <a href="https://trpuzzle.com/gizlilik.html">Gizlilik</a> · <a href="https://trpuzzle.com/kosullar.html">Koşullar</a></p>
+  <p class="menu-bolum">HAKKINDA</p>
+  <nav class="menu-baglar" aria-label="Bilgi sayfaları"><a href="hakkinda.html">HAKKINDA VE SSS</a><a href="gizlilik.html">GİZLİLİK</a></nav>
+  <p class="menu-gizlilik">Çerez, reklam ve analitik yok. İlerlemen ve istatistiklerin yalnız bu tarayıcıda saklanır.
+    Cevapların ve gönderdiğin geri bildirim yalnız oyun için sunucuya gider; kimlik bilgisi tutulmaz.</p>
   <p class="menu-alt">zibilyonda bir.</p>
 </dialog>
 
@@ -194,18 +196,20 @@ UYGULAMA = '''<canvas class="sahne piksel" id="sahne" role="img" aria-label="Mad
 
 <dialog id="istat-modal" aria-labelledby="istat-baslik">
   <h2 id="istat-baslik">İstatistikler</h2>
-  <div class="istat" id="istat-modal-icerik"></div>
+  <div class="istat-izgara" id="istat-modal-icerik"></div>
   <table class="katman-tablo" id="istat-katman"></table>
   <div class="tuslar"><button class="tas vurgu" type="button" data-kapat>Kapat</button></div>
 </dialog>
 
-<dialog id="ayar-modal" aria-labelledby="ayar-baslik">
-  <h2 id="ayar-baslik">Ayarlar</h2>
-  <p>Ses</p>
-  <div class="secim"><button class="tas" type="button" data-ses="acik" aria-pressed="true">Açık</button><button class="tas" type="button" data-ses="kapali" aria-pressed="false">Kapalı</button></div>
+<dialog id="ayar-modal" class="ayar-modal" aria-labelledby="ayar-baslik">
+  <div class="modal-ust"><h2 id="ayar-baslik">AYARLAR</h2><button class="menu-kapat" type="button" data-kapat aria-label="Ayarları kapat">X</button></div>
+  <div class="ayar-satir"><div><p class="ayar-ad" id="ay-renkKoru">RENK KÖRÜ MODU</p><p class="ayar-not">Daha parlak yazılar ve birbirinden daha kolay ayrılan katman renkleri.</p></div>
+    <button class="anahtar" type="button" role="switch" data-anahtar="renkKoru" aria-labelledby="ay-renkKoru" aria-checked="false"><span>KAPALI</span></button></div>
+  <div class="ayar-satir"><div><p class="ayar-ad" id="ay-duzeltme">CEVAP DÜZELTMELERİ</p><p class="ayar-not">Düzeltilen cevapları puanlamadan önce göster. Kapalıyken doğrudan kabul edilir.</p></div>
+    <button class="anahtar" type="button" role="switch" data-anahtar="duzeltme" aria-labelledby="ay-duzeltme" aria-checked="false"><span>KAPALI</span></button></div>
+  <div class="ayar-satir"><div><p class="ayar-ad" id="ay-yanlisSil">YANLIŞ CEVABI SİL</p><p class="ayar-not">Kabul edilmeyen cevap kutudan silinir. Kapalıysa yazdığın kalır, düzeltip yeniden gönderirsin.</p></div>
+    <button class="anahtar" type="button" role="switch" data-anahtar="yanlisSil" aria-labelledby="ay-yanlisSil" aria-checked="false"><span>KAPALI</span></button></div>
   <!-- İlerlemeyi sıfırla: yayındaki sitede yok (kullanıcı kararı); yalnız önizleme paketi buraya ekler -->
-  <p><small>Zibilyon çerez, reklam ve analitik kullanmaz. İlerlemen ve tercihlerin yalnız bu tarayıcıda durur; cevapların yalnız kontrol için oyun sunucusuna gider. Günü bitirince yalnız kazı derinliğin, kimliksiz olarak günün dağılımına eklenir; isteğe bağlı kazı puanın ve soru önerin de kimliksiz saklanır.</small></p>
-  <div class="tuslar"><button class="tas vurgu" type="button" data-kapat>Kapat</button></div>
 </dialog>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </div>
@@ -217,11 +221,71 @@ UYGULAMA = '''<canvas class="sahne piksel" id="sahne" role="img" aria-label="Mad
 
 BILGI = ''
 
+# 404: Netlify bulunamayan her adreste bu sayfayı o adresin altında gösterir (ör. /a/b/c). Göreli yol orada çalışmaz;
+# bu yüzden sayfa kendi kendine yeter: stil satır içi, yazı tipi ve dönüş bağlantısı sitenin kökünü (/) varsayar.
+# Oyun bir alt yolda yayınlanırsa KOK_YOL değişir. Betik yok (CSP: yalnız satır içi stil serbest).
+KOK_YOL = '/'
+KAZMA = [   # 16x16 çapraz piksel kazma: X/x çelik baş (açık/gölge), H/h ahşap sap (açık/gölge)
+    '....XXX.........', '....xxXXX.......', '.....xxxXXX.....', '........xxXX....',
+    '..........xXX...', '.........HhxXX..', '........Hhh.xXX.', '.......Hhh...xX.',
+    '......Hhh....xXX', '.....Hhh......xX', '....Hhh.......xX', '...Hhh.........X',
+    '..Hhh...........', '.Hhh............', 'Hhh.............', 'hh..............']
+
+
+def kazma_svg():
+    renk = {'X': '#a8b0bd', 'x': '#5b6270', 'H': '#8a5a2b', 'h': '#4b2e17'}
+    kutu = ''.join(f'<rect x="{i}" y="{j}" width="1" height="1" fill="{renk[c]}"/>'
+                   for j, satir in enumerate(KAZMA) for i, c in enumerate(satir) if c in renk)
+    return f'<svg viewBox="0 0 16 16" width="80" height="80" shape-rendering="crispEdges" aria-hidden="true">{kutu}</svg>'
+
+
+def sayfa_404():
+    return f'''<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sayfa bulunamadı · Zibilyon</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#17151b">
+<link rel="icon" type="image/png" href="{KOK_YOL}favicon.png">
+<style>
+@font-face{{font-family:"Jersey 10";font-display:swap;src:url({KOK_YOL}assets/fonts/jersey-10-latin-400-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131}}
+@font-face{{font-family:"Jersey 10";font-display:swap;src:url({KOK_YOL}assets/fonts/jersey-10-latin-ext-400-normal.woff2) format("woff2");unicode-range:U+0100-02BA}}
+html{{color-scheme:dark}}
+body{{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px 16px;box-sizing:border-box;background:#17151b;color:#f4efe6;
+  font:400 22px/1.3 "Jersey 10",ui-monospace,monospace;text-align:center}}
+main{{max-width:420px;padding:28px 24px;background:#2b2830;border:2px solid #4d4855;box-shadow:0 6px 0 #0a090c}}
+svg{{display:block;margin:0 auto 12px;image-rendering:pixelated}}
+.kod{{margin:0;font-size:28px;letter-spacing:6px;color:#b9b0a6}}
+h1{{margin:4px 0 12px;font-size:56px;line-height:1;font-weight:400;letter-spacing:2px;color:#ffe27a;text-shadow:0 4px 0 #0a090c}}
+p{{margin:0 0 22px;color:#b9b0a6}}
+a{{display:inline-block;padding:12px 20px;background:#d49a1a;color:#0a090c;text-decoration:none;letter-spacing:3px;box-shadow:0 4px 0 #7a4f08}}
+a:hover,a:focus-visible{{background:#ffe27a;outline:none}}
+</style>
+</head>
+<body>
+<main>
+{kazma_svg()}
+<p class="kod">404</p>
+<h1>BU KUYU BOŞ</h1>
+<p>Aradığın sayfa burada yok. Ya hiç kazılmadı ya da çoktan göçtü.</p>
+<a href="{KOK_YOL}">ZİBİLYON'A DÖN</a>
+</main>
+</body>
+</html>
+'''
+
 
 def main():
-    sayfa = BAS.format(adres=ADRES, tema=TEMA_INIT) + UYGULAMA + '\n' + BILGI + '</body>\n</html>\n'
+    sayfa = BAS.format(tema=TEMA_INIT) + UYGULAMA + '\n' + BILGI + '</body>\n</html>\n'
     (KOK / 'index.html').write_text(sayfa)
     print('index.html yazıldı', len(sayfa), 'bayt')
+    (KOK / '404.html').write_text(sayfa_404())
+    print('404.html yazıldı')
+    for ad, uret in metin_sayfalari.SAYFALAR.items():
+        (KOK / ad).write_text(uret())
+        print(ad, 'yazıldı')
 
 
 if __name__ == '__main__':

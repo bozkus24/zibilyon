@@ -16,7 +16,7 @@ from pathlib import Path
 
 import requests
 
-UA = "TrPuzzle-Zibilyon-veri/1.0 (info@trpuzzle.com)"
+UA = "Zibilyon-veri/1.0"   # genel istemci adı; oyunun iletişim adresi belli olunca parantez içinde eklenebilir
 SPARQL = "https://query.wikidata.org/sparql"
 PV = "https://wikimedia.org/api/rest_v1/metrics/pageviews/per-article/tr.wikipedia/all-access/user/{baslik}/monthly/{bas}/{bit}"
 
