@@ -7,8 +7,9 @@ import {play, SORU_SAYISI, SORU_BASI_DENEME} from './motor.mjs';
 
 export const LIMIT = SORU_SAYISI * SORU_BASI_DENEME; // 84: oturum başına en çok hamle
 // Aynı kaynaktan gelen istekler her zaman geçer. Oyun başka bir alan adının arkasında (proxy) sunulursa
-// o adres buraya eklenir; alan adı henüz belli değil.
-export const IZINLI_ORIGIN = new Set([]);
+// o adres buraya eklenir. GEÇİCİ (12 Aralık 2026 kullanıcı kararı): kendi alan adı belli olana kadar oyun
+// trpuzzle.com/zibilyon/ proxy'si üzerinden de oynanıyor; alan adı gelince bu iki adres çıkarılır.
+export const IZINLI_ORIGIN = new Set(['https://trpuzzle.com', 'https://www.trpuzzle.com']);
 const dateKey = d => new Date(d.getTime() + 10800000).toISOString().slice(0, 10); // Europe/Istanbul (UTC+3)
 function validDate(s) { return typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && Number.isFinite(Date.parse(s)) && new Date(s).toISOString().slice(0, 10) === s; }
 function ensure(c, code = 'INVALID_REQUEST') { if (!c) throw new Error(code); }
