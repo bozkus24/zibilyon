@@ -124,10 +124,8 @@ test('HTTP: GET, JSON dışı, yabancı origin, bozuk ve büyük gövde reddedil
     assert.equal((await httpHandler(r, svc)).status, code);
   const ok = await httpHandler(req(JSON.stringify({action: 'start', game: 'zibilyon'}), {origin: 'http://localhost', 'sec-fetch-site': 'same-origin'}), svc);
   assert.equal(ok.status, 200); assert.equal(ok.headers.get('cache-control'), 'no-store');
-  // geçici: alan adı gelene kadar trpuzzle.com proxy'si izinli; başka bir site (eski netlify adresi dahil) yabancı sayılır
-  for (const origin of ['https://trpuzzle.com', 'https://www.trpuzzle.com'])
-    assert.equal((await httpHandler(req(JSON.stringify({action: 'start', game: 'zibilyon'}), {origin}), svc)).status, 200);
-  for (const origin of ['https://trpuzzle-zibilyon.netlify.app', 'https://trpuzzle.com.evil.example'])
+  // oyun TrPuzzle'dan tam ayrı: trpuzzle.com proxy'si de yabancı sayılır
+  for (const origin of ['https://trpuzzle.com', 'https://www.trpuzzle.com', 'https://trpuzzle-zibilyon.netlify.app'])
     assert.equal((await httpHandler(req(JSON.stringify({action: 'start', game: 'zibilyon'}), {origin}), svc)).status, 403);
   assert.equal((await httpHandler(req(JSON.stringify({action: 'start', game: 'harfle'})), svc)).status, 400);
 });
