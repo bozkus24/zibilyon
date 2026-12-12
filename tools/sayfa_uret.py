@@ -216,6 +216,8 @@ UYGULAMA = '''<canvas class="sahne piksel" id="sahne" role="img" aria-label="Mad
 <script src="api.js"></script>
 <script src="sprites.js"></script>
 <script src="kazim.js"></script>
+<script src="ses.js"></script>
+<script src="sahne.js"></script>
 <script src="game.js"></script>
 '''
 

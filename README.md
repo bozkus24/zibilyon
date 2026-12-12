@@ -19,7 +19,10 @@ nadirse madenci Kazım o kadar derine iner (Toprak 100 m … Elmas 1.000 m, en �
 | `api.js` | Sunucu istemcisi; yalnız aynı origin'deki `/api/game` |
 | `style.css` | Piksel maden teması; 31 renkli palet `--px-*` tokenları; tek tema (gece) |
 | `sprites.js` | Özgün piksel sanatı: ASCII haritalar, çalışma anında `<canvas>`'a çizilir |
-| `game.js` | Oyun mantığı. Cevap verisi yok; her hamle `/api/game`'e gider |
+| `kazim.js` | Madenci Kazım'ın çizimi ve kostümleri |
+| `ses.js` | Sesler: Web Audio ile kodda üretilir, ses dosyası yok |
+| `sahne.js` | Maden kuyusu sahnesi: dünya üretimi, katmanlar, ışık ve iniş çizimi |
+| `game.js` | Oyun akışı ve arayüz. Cevap verisi yok; her hamle `/api/game`'e gider |
 | `assets/fonts/` | Jersey 10 (SIL OFL 1.1), yerel woff2 |
 | `server/` | Sunucu motoru, ortak eşleştirici, şifreli katalog (`catalog.enc`) |
 | `netlify/functions/game.mjs` | `/api/game` (anahtar yoksa kapalı başarısız, 503) |

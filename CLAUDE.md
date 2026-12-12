@@ -24,7 +24,11 @@ Gizlilik bilgisi `gizlilik.html` sayfasında (menüde kısa not ve bağlantı); 
   ikisini de elle düzenleme (CI farkı yakalar). `404.html` tek dosyadır ve sitenin kökte sunulduğunu varsayar
   (`KOK_YOL = '/'`: dönüş bağı ve yazı tipi yolları mutlak); oyun bir alt yola taşınırsa bu sabit değişir.
   Giriş ekranı: `#giris` (sınıflar `.acilis-*`; `.giris` cevap formudur).
-- `style.css` (tokenlar `:root`; tek tema: gece, açık tema yok), `sprites.js` (ASCII piksel haritaları), `game.js`.
+- `style.css` (tokenlar `:root`; tek tema: gece, açık tema yok), `sprites.js` (ASCII piksel haritaları), `kazim.js` (madenci).
+  İstemci betikleri sırayla yüklenir: `api.js`, `sprites.js`, `kazim.js`, `ses.js`, `sahne.js`, `game.js`.
+  `ses.js` (`window.ZibilyonSes(ayarlar)`: Web Audio sesleri) ve `sahne.js` (`window.ZibilyonSahne({...})`: dünya üretimi
+  ve çizimi) oyun durumuna dokunmaz; ihtiyaç duydukları sabit ve yardımcıları `game.js` parametre olarak verir.
+  `game.js`: oyun akışı, arayüz, kayıtlar, sonuç ve istatistik.
 - Ana ekran simgesi: `site.webmanifest` + `apple-touch-icon.png`, `icon-512.png`, `icon-maskable-512.png`.
   İkonlar `favicon.png`'nin 20×20 ızgarasından `python3 tools/ikon_uret.py` ile üretilir (Pillow gerekir); favicon
   değişirse yeniden çalıştır. `robots.txt` yalnız `/api/` yolunu kapatır.
