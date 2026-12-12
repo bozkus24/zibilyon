@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Gizlilik · Zibilyon</title>
+<meta name="description" content="Zibilyon hangi bilgiyi nerede tutar: çerez, reklam ve analitik yok; ilerleme yalnız tarayıcında.">
+<meta name="theme-color" content="#17151b">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preload" href="assets/fonts/jersey-10-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:"Jersey 10";font-display:swap;src:url(assets/fonts/jersey-10-latin-400-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131}
+@font-face{font-family:"Jersey 10";font-display:swap;src:url(assets/fonts/jersey-10-latin-ext-400-normal.woff2) format("woff2");unicode-range:U+0100-02BA}
+html{color-scheme:dark;-webkit-text-size-adjust:100%}
+body{margin:0;background:#17151b;color:#e9e3da;font:400 22px/1.4 "Jersey 10",ui-monospace,monospace}
+.sayfa{box-sizing:border-box;max-width:720px;margin:0 auto;padding:20px 16px 48px}
+.ust{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:14px;border-bottom:2px dashed #4d4855}
+.logo{color:#ffe27a;text-decoration:none;font-size:30px;letter-spacing:3px;text-shadow:0 3px 0 #0a090c}
+.don{color:#17151b;background:#d49a1a;text-decoration:none;padding:6px 12px;letter-spacing:2px;box-shadow:0 3px 0 #7a4f08;white-space:nowrap}
+.don:hover,.don:focus-visible,.logo:focus-visible{outline:none;filter:brightness(1.15)}
+h1{margin:28px 0 6px;font-size:48px;line-height:1;font-weight:400;letter-spacing:2px;color:#ffe27a;text-shadow:0 4px 0 #0a090c}
+.alt{margin:0 0 8px;color:#b9b0a6}
+h2{display:flex;align-items:center;gap:12px;margin:34px 0 10px;font-size:24px;font-weight:400;letter-spacing:4px;color:#b9b0a6}
+h2::after{content:"";flex:1;border-top:2px dashed #4d4855}
+h3{margin:22px 0 4px;font-size:24px;font-weight:400;color:#ffe27a}
+p,li{margin:0 0 10px}
+ul{margin:0 0 10px;padding-left:22px}
+li::marker{color:#d49a1a}
+a{color:#ffe27a}
+b{font-weight:400;color:#ffffff}
+.kutu{margin:18px 0;padding:14px 16px;background:#2b2830;border:2px solid #4d4855;box-shadow:0 4px 0 #0a090c}
+.kutu p:last-child,.kutu ul:last-child{margin-bottom:0}
+table{width:100%;border-collapse:collapse;margin:6px 0 12px}
+th,td{padding:4px 8px;text-align:left;border-bottom:2px dashed #4d4855}
+th{font-weight:400;color:#b9b0a6}
+td:last-child,th:last-child{text-align:right}
+.k-komur{color:#9a9aa6}.k-demir{color:#d07f55}.k-gumus{color:#eef2f7}.k-altin{color:#ffe27a}.k-elmas{color:#3fb7d9}.k-zumrut{color:#2fc47a}
+.alt-bag{margin-top:40px;padding-top:14px;border-top:2px dashed #4d4855;color:#b9b0a6}
+.alt-bag a{margin-right:16px}
+@media (max-width:420px){body{font-size:20px}h1{font-size:40px}.logo{font-size:26px}}
+</style>
+</head>
+<body>
+<div class="sayfa">
+<header class="ust"><a class="logo" href="./">ZİBİLYON</a><a class="don" href="./">OYUNA DÖN</a></header>
+<main>
+<h1>GİZLİLİK</h1>
+<p class="alt">Son güncelleme: 12 Aralık 2026</p>
+
+<div class="kutu">
+<p><b>Kısaca:</b> Zibilyon'u oynamak için hesap, ad ya da e-posta gerekmez. Çerez, reklam, analitik ve üçüncü taraf
+betik yok; sayfa her şeyini (yazı tipleri dahil) kendi sunucusundan yükler. İlerlemen yalnız tarayıcında durur.
+Sunucuya yalnız oyunun çalışması için gerekenler gider ve hiçbiri seni tanımlamaz.</p>
+</div>
+
+<h2>TARAYICINDA KALANLAR</h2>
+<p>Şunlar tarayıcının yerel deposunda (localStorage) tutulur. Bunlar çerez değildir ve hiçbir yere gönderilmez:</p>
+<ul>
+<li><b>Ayarlar:</b> ses, renk körü modu, cevap düzeltmeleri, yanlış cevabı silme ve giydiğin kostüm.</li>
+<li><b>Oyun kayıtları:</b> oynadığın her gün için oyunun şifreli durumu (yazdığın cevaplar dahil) ve ilerlemen. Yarıda
+kalan bir kazıya buradan devam edersin.</li>
+<li><b>İstatistikler:</b> oynanan gün, seri, en iyi skor, en derin nokta, bulduğun zümrütler.</li>
+</ul>
+<p>Bunları silmek için tarayıcının ayarlarından bu sitenin verilerini temizlemen yeterli.</p>
+
+<h2>SUNUCUYA GİDENLER</h2>
+<h3>Cevapların</h3>
+<p>Yazdığın her cevap, doğru olup olmadığını ve hangi katmana düştüğünü öğrenmek için sunucuya gönderilir. Sunucu
+cevaplarını bir veritabanına yazmaz: oyunun durumu şifreli bir jeton olarak senin tarayıcında durur ve her hamlede
+sunucuya geri gönderilir. Cevap listeleri de tarayıcına hiç gelmez; bu yüzden kontrolü sunucu yapar.</p>
+
+<h3>Günlük kazının sonucu</h3>
+<p>Günlük kazıyı bitirdiğinde o günün tarihi, ulaştığın derinlik ve <b>rastgele bir oyun kimliği</b> saklanır.
+"Bugün oynayanların yüzde kaçından derine indin" bilgisi bundan hesaplanır. Kimlik, aynı oyunun iki kez sayılmasını
+önlemek içindir. Sunucu her yeni oyunda bu kimliği baştan rastgele üretir; kimlik seni ya da cihazını tanımlamaz,
+farklı günlerdeki oyunlarını birbirine bağlamaz. Arşivden oynanan kazılar saklanmaz.</p>
+
+<h3>Puan, not ve soru fikri</h3>
+<p>Kazının sonunda puan verirsen puan (1-5), isteğe bağlı notun (en çok 200 karakter), tarih ve rastgele oyun kimliği
+saklanır. Soru fikri gönderirsen yazdığın metin (en çok 80 karakter), tarih ve aynı kimlik saklanır. Bunları yalnız
+oyunu geliştirmek için okuyoruz. <b>Notlara ve fikirlere ad, e-posta, telefon gibi kişisel bilgi yazma.</b></p>
+
+<h2>IP ADRESİ VE SUNUCU KAYITLARI</h2>
+<p>Zibilyon IP adresini saklamaz. Otomatik isteklerle kötüye kullanımı önlemek için dakikada 120 istek sınırı vardır;
+bu sınırı barındırma sağlayıcısı IP adresine bakarak anlık uygular. Barındırma sağlayıcısı, hizmetin işleyişi için
+standart sunucu kayıtları tutabilir.</p>
+
+<h2>VERİYİ KİM İŞLİYOR</h2>
+<p>Site ve oyun sunucusu Netlify'da barındırılır; yukarıda sayılan oyun sonuçları ve geri bildirimler de Netlify'ın
+veri deposunda durur. Başka hiçbir hizmetle veri paylaşılmaz, hiçbir veri satılmaz ya da kiralanmaz.</p>
+
+<h2>NE KADAR SAKLANIR</h2>
+<p>Oyun sonuçları, puanlar, notlar ve soru fikirleri şimdilik süresiz saklanır. Kimliksiz oldukları için bir kayıt
+belirli bir kişiyle eşleştirilemez; bu yüzden tek bir kişiye ait kayıtlar bulunup silinemez. Bu da notlara kişisel
+bilgi yazmaman için bir neden daha.</p>
+
+<h2>DEĞİŞİKLİKLER</h2>
+<p>Oyunun topladığı bilgi değişirse bu sayfa güncellenir ve yukarıdaki tarih değişir. Çerez, reklam ya da analitik
+eklenirse bu önceden burada yazar.</p>
+
+<h2>İLETİŞİM</h2>
+<p>Kazıyı bitirince sonuç ekranında iki kutu çıkar: kazıya verdiğin puanın altına not yazabilir, bir de soru fikri gönderebilirsin. İkisi de doğrudan okunur; bir cevabın eksik ya da yanlış olduğunu düşünüyorsan en hızlı yol bu.</p>
+</main>
+<footer class="alt-bag"><a href="./">Oyun</a><a href="hakkinda.html">Hakkında ve SSS</a><a href="gizlilik.html" aria-current="page">Gizlilik</a></footer>
+</div>
+</body>
+</html>

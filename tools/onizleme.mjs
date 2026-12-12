@@ -17,7 +17,8 @@ if (!/^\d{4}-\d{2}-\d{2}$/.test(tarih)) throw new Error('Geçersiz önizleme tar
 const zaman = Date.parse(tarih + 'T12:00:00Z');
 const t0 = Date.now();
 const service = createService({data, key, clock: () => new Date(zaman + Date.now() - t0)});
-const istatistik = createIstatistik({depo: bellekDeposu(), onbellekMs: 0});   // yerel: bellek, sunucu kapanınca silinir
+const depo = bellekDeposu();
+const istatistik = createIstatistik({depo, onbellekMs: 0});   // yerel: bellek, sunucu kapanınca silinir
 const mime = {'.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.png': 'image/png', '.woff2': 'font/woff2', '.json': 'application/json', '.txt': 'text/plain; charset=utf-8', '.svg': 'image/svg+xml'};
 const YASAK = /(^|\/)(\.|server|tools|tests|ortak|yedek|netlify)/;
 
@@ -29,6 +30,14 @@ const server = http.createServer(async (req, res) => {
       if (!['GET', 'HEAD'].includes(req.method)) { o.body = Readable.toWeb(req); o.duplex = 'half'; }
       const r = await httpHandler(new Request(url, o), service, istatistik);
       res.writeHead(r.status, Object.fromEntries(r.headers)); res.end(Buffer.from(await r.arrayBuffer())); return;
+    }
+    if (url.pathname === '/__depo' && req.method === 'GET') {
+      // Yalnız yerel önizleme: geri bildirim okuyucusu (node tools/geri_bildirim.mjs --onizleme PORT) bellekteki kayıtları buradan alır.
+      // Yayına ve Netlify fonksiyonuna girmez; sunucu yalnız 127.0.0.1'de dinler.
+      const onek = url.searchParams.get('onek') || '';
+      if (!/^(puan|fikir|dagilim)\//.test(onek)) throw 0;
+      const liste = await Promise.all((await depo.listele(onek)).map(async a => ({anahtar: a, deger: (await depo.oku(a)).deger})));
+      res.writeHead(200, {'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store'}); res.end(JSON.stringify(liste)); return;
     }
     let dosya;
     {

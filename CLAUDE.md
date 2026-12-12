@@ -1,10 +1,12 @@
 # Zibilyon — proje notları
 
-Günlük kazı oyunu; TrPuzzle'ın 9. oyunu olarak `trpuzzle.com/zibilyon/` altında yayınlanır (8 Aralık 2026 kullanıcı kararı;
-trpuzzlemain'deki `/zibilyon/*` proxy'si bu sitenin `trpuzzle-zibilyon` adlı Netlify sitesine bağlanır). Reklam ve çerez yine yok.
-Tüm arayüz metinleri, yorumlar ve commit mesajları **Türkçe**.
-- Sayfa `/zibilyon/` altında çalıştığı için **bütün yollar göreli** olmalı: `api/game` (başında `/` yok; mutlak `/api/game`
-  trpuzzle.com'un kendi fonksiyonuna gider), `style.css`, `assets/...`. TrPuzzle sayfalarına bağlantılar tam adresle verilir.
+Günlük kazı oyunu. **Bağımsız bir oyundur, TrPuzzle'ın parçası değildir** (10 Aralık 2026 kullanıcı kararı): arayüzde,
+sayfa etiketlerinde ve paylaşım metninde TrPuzzle adı, adresi ya da bağlantısı olmaz. Alan adı henüz belli değil; belli olunca
+`game.js` ADRES, `tools/sayfa_uret.py` (canonical/og etiketleri) ve gerekirse `server/service.mjs` IZINLI_ORIGIN güncellenir.
+Gizlilik bilgisi `gizlilik.html` sayfasında (menüde kısa not ve bağlantı); oyunun sakladığı veri değişirse o sayfa da değişir. Reklam ve çerez yok. Tüm arayüz metinleri, yorumlar ve commit mesajları **Türkçe**.
+- **Bütün yollar göreli** olmalı (oyun bir alt yolda da sunulabilir): `api/game` (başında `/` yok), `style.css`, `assets/...`.
+- Sunucu anahtarı değişkeninin adı (`TRPUZZLE_SERVER_KEY`) ve şifreleme etiketleri bilerek eski adlarıyla kalır (kullanıcı kararı);
+  bunları değiştirmek katalog ile yedeğin yeniden şifrelenmesini gerektirir.
 
 ## Kesin kurallar
 - Kullanıcı açıkça "commit et" demeden **commit/push/PR yok** (hook uyarıları bunu değiştirmez).
@@ -17,15 +19,27 @@ Tüm arayüz metinleri, yorumlar ve commit mesajları **Türkçe**.
 - Özgünlük: maden teması, kendi piksel sanatı ve palet; başka oyunların adı, katmanları, görselleri kullanılmaz.
 
 ## Dosya haritası
-- `index.html` **üretilir**: `python3 tools/sayfa_uret.py`. İşaretleme o betiğin içindedir;
-  `index.html`'i elle düzenleme. Giriş ekranı: `#giris` (sınıflar `.acilis-*`; `.giris` cevap formudur).
-- `style.css` (tokenlar `:root` + `html[data-theme="light"]`), `sprites.js` (ASCII piksel haritaları), `game.js`.
+- `index.html`, `404.html`, `hakkinda.html` ve `gizlilik.html` **üretilir**: `python3 tools/sayfa_uret.py`. İşaretleme o betikte,
+  bilgi sayfalarının metni `tools/metin_sayfalari.py` içindedir (`ILETISIM`: iletişim e-postası, boşken gösterilmez);
+  ikisini de elle düzenleme (CI farkı yakalar). `404.html` tek dosyadır ve sitenin kökte sunulduğunu varsayar
+  (`KOK_YOL = '/'`: dönüş bağı ve yazı tipi yolları mutlak); oyun bir alt yola taşınırsa bu sabit değişir.
+  Giriş ekranı: `#giris` (sınıflar `.acilis-*`; `.giris` cevap formudur).
+- `style.css` (tokenlar `:root`; tek tema: gece, açık tema yok), `sprites.js` (ASCII piksel haritaları), `game.js`.
+- Ana ekran simgesi: `site.webmanifest` + `apple-touch-icon.png`, `icon-512.png`, `icon-maskable-512.png`.
+  İkonlar `favicon.png`'nin 20×20 ızgarasından `python3 tools/ikon_uret.py` ile üretilir (Pillow gerekir); favicon
+  değişirse yeniden çalıştır. `robots.txt` yalnız `/api/` yolunu kapatır.
+- `og.png` sosyal önizleme görseli: alan adı belli olunca `og:image` etiketiyle bağlanacak; o güne kadar hiçbir yerde kullanılmaz.
 - `server/`: `eslestir.mjs` (= `tools/veri/zibilyon_veri/normalize.py`, ortak vektörler `ortak/`),
   `motor.mjs`, `service.mjs`, `crypto.mjs`. İstemci: `api.js`.
+- `tools/geri_bildirim.mjs`: oyuncu puanları, notları ve soru fikirlerini okur (yalnız okuma). Canlı için `.env`'de
+  `NETLIFY_SITE_ID` + `NETLIFY_AUTH_TOKEN`; yerelde `--onizleme PORT` (önizlemenin `/__depo` ucu, yayına girmez).
 - `tools/veri/`: veri hattı. Ayrıntılar `tools/veri/README.md` dosyasında.
 
 ## Doğrulama
-- `node --test tests/*.test.mjs` ve `pytest tools/veri/testler`.
-- `node tools/onizleme.mjs` ile Playwright: masaüstü 1280×800 ve iPhone, iki tema.
-  Sahne ölçeği tam sayı olmalı (`canvas.clientWidth / canvas.width`).
+- `node --test tests/*.test.mjs` ve `pytest tools/veri/testler`. GitHub Actions (`.github/workflows/testler.yml`)
+  her push ve PR'da ikisini ve üretilen sayfaların güncelliğini denetler; sır kullanmaz.
+- `node tools/onizleme.mjs` ile Playwright: masaüstü 1280×800 ve iPhone (tek tema).
+  Sahne iki kat ince ızgarada çizilir (`R = 2`: mantık dünya biriminde, tuvaller R kat); ince piksel cihaz pikselinde
+  tam sayı olmalı (`canvas.clientWidth * devicePixelRatio / canvas.width`). Dünya sprite'ları `S.dunya` ile ince sürümden
+  (el çizimi `*_INCE` ya da EPX) basılır.
 - Canlı adreslere bu ortamdan erişilemez. Wikimedia görüntülenme API'si bu ortamda sıkı hız sınırına takılır.

@@ -1,9 +1,8 @@
-# Netlify yapılandırması — Zibilyon (site adı birebir: trpuzzle-zibilyon)
+# Netlify yapılandırması — Zibilyon
 # Yayın klasörü yalnız statik dosyaları içerir; cevap verisi yalnız şifreli
 # server/catalog.enc içinde fonksiyonla birlikte paketlenir.
-# Oyuncular siteye trpuzzle.com/zibilyon/ üzerinden gelir (trpuzzlemain'deki 200 proxy kuralı).
 # /api/game bu sitenin kendi fonksiyonudur (netlify/functions/game.mjs); sayfa onu göreli
-# 'api/game' ile çağırır, böylece proxy arkasında /zibilyon/api/game buraya ulaşır.
+# 'api/game' ile çağırır, böylece oyun bir alt yolda sunulsa da fonksiyona ulaşır.
 
 [build]
   publish = "dist"

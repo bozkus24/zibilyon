@@ -7,12 +7,22 @@ import {createService, httpHandler} from '../../server/service.mjs';
 import {createIstatistik} from '../../server/istatistik.mjs';
 import {getStore} from '@netlify/blobs';
 let service, istatistik;
-/** Netlify Blobs: güçlü tutarlılık + koşullu yazma (iyimser kilit). Yalnız {derinlik: sayı} ve oturum kimliği saklanır. */
+/** Netlify Blobs: güçlü tutarlılık + koşullu yazma (iyimser kilit). Yalnız {derinlik: sayı} ve oturum kimliği saklanır.
+ *  Ortam güçlü tutarlılığı desteklemiyorsa (uncachedEdgeURL yok) bir kez kayda yazılır ve olağan tutarlılığa düşülür. */
 function blobDeposu() {
-  const st = getStore({name: 'zibilyon-istatistik', consistency: 'strong'});
+  const AD = 'zibilyon-istatistik';
+  let st = getStore({name: AD, consistency: 'strong'}), dustu = false;
+  async function dene(f) {
+    try { return await f(st); } catch (e) {
+      const m = String(e && e.message || e);
+      if (dustu || !/consisten|uncachedEdgeURL/i.test(m)) throw e;
+      console.error('[zibilyon] Blobs güçlü tutarlılık kullanılamadı, olağan tutarlılığa geçildi: ' + m.slice(0, 200));
+      dustu = true; st = getStore({name: AD}); return f(st);
+    }
+  }
   return {
-    async oku(a) { const r = await st.getWithMetadata(a, {type: 'json'}); return r ? {deger: r.data, etag: r.etag} : null; },
-    async yaz(a, deger, k = {}) { const r = await st.setJSON(a, deger, k.yeni ? {onlyIfNew: true} : k.etag ? {onlyIfMatch: k.etag} : {}); return r.modified !== false; }
+    oku: a => dene(async s => { const r = await s.getWithMetadata(a, {type: 'json'}); return r ? {deger: r.data, etag: r.etag} : null; }),
+    yaz: (a, deger, k = {}) => dene(async s => { const r = await s.setJSON(a, deger, k.yeni ? {onlyIfNew: true} : k.etag ? {onlyIfMatch: k.etag} : {}); return r.modified !== false; })
   };
 }
 export default async function handler(request) {
@@ -21,7 +31,7 @@ export default async function handler(request) {
       const key = serverKey();
       const data = decryptCatalog(readFileSync(join(process.cwd(), 'server/catalog.enc')), key);
       service = createService({data, key});
-      try { istatistik = createIstatistik({depo: blobDeposu()}); } catch { istatistik = null; }   // depo yoksa oyun yine çalışır
+      try { istatistik = createIstatistik({depo: blobDeposu()}); } catch (e) { istatistik = null; console.error('[zibilyon] dağılım deposu açılamadı: ' + String(e && e.message || e).slice(0, 200)); }   // depo yoksa oyun yine çalışır
     }
     return await httpHandler(request, service, istatistik);
   } catch (e) {
