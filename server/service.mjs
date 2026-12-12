@@ -6,8 +6,9 @@ import {seal, unseal} from './crypto.mjs';
 import {play, SORU_SAYISI, SORU_BASI_DENEME} from './motor.mjs';
 
 export const LIMIT = SORU_SAYISI * SORU_BASI_DENEME; // 84: oturum başına en çok hamle
-// Oyuncular trpuzzle.com/zibilyon/ üzerinden gelir (proxy): tarayıcı Origin olarak trpuzzle.com gönderir.
-export const IZINLI_ORIGIN = new Set(['https://trpuzzle.com', 'https://www.trpuzzle.com', 'https://trpuzzle-zibilyon.netlify.app']);
+// Aynı kaynaktan gelen istekler her zaman geçer. Oyun başka bir alan adının arkasında (proxy) sunulursa
+// o adres buraya eklenir; alan adı henüz belli değil.
+export const IZINLI_ORIGIN = new Set([]);
 const dateKey = d => new Date(d.getTime() + 10800000).toISOString().slice(0, 10); // Europe/Istanbul (UTC+3)
 function validDate(s) { return typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && Number.isFinite(Date.parse(s)) && new Date(s).toISOString().slice(0, 10) === s; }
 function ensure(c, code = 'INVALID_REQUEST') { if (!c) throw new Error(code); }
@@ -81,16 +82,18 @@ export async function httpHandler(request, service, istatistik = null) {
     for (;;) { const {done, value} = await reader.read(); if (done) break; total += value.length; if (total > 32768) { await reader.cancel(); return out({error: 'REQUEST_TOO_LARGE'}, 413); } chunks.push(Buffer.from(value)); }
     let body; try { body = JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch { return out({error: 'INVALID_JSON'}, 400); }
     const r = service(body);
+    // Dağılım deposu hataları oyunu bozmaz; sebep fonksiyon kayıtlarına yazılır (kişisel veri yok).
+    const depoHata = (ne, e) => console.error('[zibilyon] dağılım deposu (' + ne + '): ' + String(e && e.message || e).slice(0, 200));
     if (r.geriBildirim) {
       if (!istatistik) return out({error: 'SERVICE_UNAVAILABLE'}, 503);
-      return out({tamam: await istatistik.geriBildirim(r.geriBildirim)});
+      try { return out({tamam: await istatistik.geriBildirim(r.geriBildirim)}); } catch (e) { depoHata('geri bildirim', e); return out({error: 'SERVICE_UNAVAILABLE'}, 503); }
     }
     if (r.istatistikTarih) {
       if (!istatistik) return out({error: 'SERVICE_UNAVAILABLE'}, 503);
-      return out({istatistik: await istatistik.oku(r.istatistikTarih)});
+      try { return out({istatistik: await istatistik.oku(r.istatistikTarih)}); } catch (e) { depoHata('okuma', e); return out({error: 'SERVICE_UNAVAILABLE'}, 503); }
     }
     // Dağılım deposu çalışmasa da oyun sürer: hamle yanıtı her durumda döner.
-    if (r.kayit && istatistik) try { r.istatistik = await istatistik.kaydet(r.kayit); } catch { /* yok say */ }
+    if (r.kayit && istatistik) try { r.istatistik = await istatistik.kaydet(r.kayit); } catch (e) { depoHata('kayıt', e); }
     return out(r);
   } catch (e) {
     const known = ['INVALID_REQUEST', 'INVALID_SESSION', 'INVALID_MOVE', 'INVALID_GAME', 'PUZZLE_UNAVAILABLE', 'GAME_FINISHED'];

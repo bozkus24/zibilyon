@@ -1,9 +1,10 @@
 /* Zibilyon piksel sanatı. Tüm çizimler bu projeye özgüdür.
    Her sprite bir ASCII haritasıdır; her karakter bir palet tokenına (CSS --px-*) karşılık gelir.
-   Renkler çalışma anında temadan okunur, böylece aynı harita iki temada farklı tonla çizilir.
+   Renkler çalışma anında CSS tokenlarından okunur (tek tema: gece; renk körü modu bazı tokenları değiştirir).
    '.' saydamdır. Izgara: karo 16x16, karakter 16x24. */
 (function (root) {
   'use strict';
+  const INCE = new WeakMap();   // harita -> ince (2x) harita; el çizimleri burada kayıtlı, diğerleri ilk kullanımda EPX
   const PALET = {
     a: 'toprak-1', b: 'toprak-2', c: 'toprak-3',
     d: 'kaya-1', e: 'kaya-2', f: 'kaya-3',
@@ -153,6 +154,57 @@
     '..SaaaS..SaaaS..',
     '..SSSSS..SSSSS..'];
   const BACAK_SATIR = 18;   // bu satırdan sonrası bacaklar: nefes alırken sabit kalır
+  // İnce çizim (32x48, 1 ince piksel = yarım dünya birimi): aynı tasarım, tek piksellik dış çizgi; kaşlar, göz parıltısı,
+  // kalın bıyık, lamba camı ve çerçevesi, askı düğmeleri, kemer tokası, bot burnu parlaması.
+  const GOVDE_INCE = [
+    '................................',
+    '................................',
+    '...........SSSSSSSSSS...........',
+    '.........SSBBBBBBBBBBSS.........',
+    '........SBBWWWBBBBBBBBCS........',
+    '.......SBBWBBSSSSSSBBBBCS.......',
+    '......SBBWBBBSWzzzSBBBBCCS......',
+    '......SBWBBBBSzzzzSBBBBCCS......',
+    '......SBBBBBBSzzzoSBBBCCCS......',
+    '......SBBBBBBSSSSSSBBBCCCS......',
+    '....SBBBBBBBBBBBBBBBBBBBCCCS....',
+    '....SCCCCCCCCCCCCCCCCCCCCCCS....',
+    '.....SSSSSSSSSSSSSSSSSSSSSS.....',
+    '........SDDDDDDDDDDDDDDDDS......',
+    '........STTTTTTTTTTTTTTDDS......',
+    '........STTTaaTTTTaaTTTDDS......',
+    '........STTTWSTTTTWSTTTDDS......',
+    '........STTTTSTTTTTSTTTDDS......',
+    '........STDDTTTTTDTTTDDDDS......',
+    '........STTTaaaaaaaaTTDDDS......',
+    '.........SaaaaaaaaaaaaDDS.......',
+    '..........SaTTTTTTTTaDS.........',
+    '......SFFUUUUSDDDDSUUUUEES......',
+    '......SFFUUUUUUUUUUUUUUEES......',
+    '....SFFUUUUUUUUUUUUUUUUEEEES....',
+    '....SFFUUnUUUUUUUUUUnUUEEEES....',
+    '....SFFUUUUUonnnUUUUUUUEEEES....',
+    '....SFFUUUUUnnnnUUUUUUUEEEES....',
+    '....SFFUUUUUUUUUUUUUUUUEEEES....',
+    '.....SFUUUUUUUUUUUUUUUUEEES.....',
+    '......SwwwwwwwooowwwwwwwwS......',
+    '......SvvvvvvvoSovvvvvvvvS......',
+    '......SFFUUUUUUUUUUUUEEEES......',
+    '......SFFUUUUUUUUUUUUEEEES......',
+    '......SFFUUUUUUEEUUUUEEEES......',
+    '......SFFUUUUUEEEEUUUEEEES......',
+    '......SFFUUUUS....SUUUUEES......',
+    '......SFFUUUUS....SUUUUEES......',
+    '......SFFUUUUS....SUUUUEES......',
+    '......SFFUUUUS....SUUUUEES......',
+    '......SUUUEEES....SEEEEEES......',
+    '......SUUUEEES....SEEEEEES......',
+    '......SbbbbbbS....SbbbbbbS......',
+    '......SaaaaaaS....SaaaaaaS......',
+    '.....SaaaaaaaS....SaaaaaaaS.....',
+    '....SbbaaaaaaS....SaaaaaabbS....',
+    '....SaaaaaaaaS....SaaaaaaaaS....',
+    '....SSSSSSSSSS....SSSSSSSSSS....'];
   // Bindirmeler: [x, y, harita]; kazma sapı ahşap (w), başı metal (f/e).
   const KAZMA_OMUZ = [11, 4, [
     '.ff..',
@@ -228,33 +280,35 @@
     return g.map(r => r.join(''));
   })();
 
-  // ── Kafes, İKİ KAT çözünürlükte (48x64; Kazım katmanında çizilir): sarı boyalı çelik çatı ve perçinler, ince dikmeler,
-  //    elmas desenli arka tel örgü, aralıklı tahta döşeme. Arka (Kazım'dan önce) ve ön (sonra) iki parça. ──
-  const KAFES2 = (() => {
+  // İnce kafes (48x64): kanca halkası, perçinli çatı (üstte parlak kenar, altta gölge), arkada baklava örgülü çelik
+  // tel ve yatay kuşaklar, üç tonlu dikmeler, derzli tahta döşeme ve ayaklar. Kazım (32x52) (8, 6)'da durur.
+  const KAFES_INCE = (() => {
     const W = 48, H = 64, g = Array.from({length: H}, () => Array(W).fill('.'));
     const k = (x, y, c) => { if (x >= 0 && x < W && y >= 0 && y < H) g[y][x] = c; };
-    // kanca: halkayla tavana bağlı
-    for (const [x, y, c] of [[22, 0, 'S'], [23, 0, 'S'], [24, 0, 'S'], [25, 0, 'S'], [21, 1, 'S'], [22, 1, 'f'], [23, 1, 'W'], [24, 1, 'f'], [25, 1, 'e'], [26, 1, 'S'],
-      [21, 2, 'S'], [22, 2, 'e'], [25, 2, 'e'], [26, 2, 'S'], [22, 3, 'S'], [23, 3, 'f'], [24, 3, 'e'], [25, 3, 'S']]) k(x, y, c);
-    // çatı: üst kenar parlak, gövde iki ton, alt kenar koyu; perçinler
-    for (let x = 2; x <= 45; x++) { k(x, 4, 'S'); k(x, 5, 'o'); k(x, 6, x < 24 ? 'n' : 'n'); k(x, 7, x < 24 ? 'n' : 'm'); k(x, 8, 'm'); k(x, 9, 'S'); }
-    for (const x of [7, 16, 31, 40]) { k(x, 6, 'o'); k(x + 1, 6, 'W'); k(x, 7, 'm'); k(x + 1, 7, 'o'); }
-    // arka tel örgü (elmas desen) ve iki yatay lama
-    for (let y = 10; y <= 55; y++) for (let x = 7; x <= 40; x++) if ((x + y) % 8 === 0 || (x - y + 64) % 8 === 0) k(x, y, 'e');
-    for (const y of [24, 40]) for (let x = 7; x <= 40; x++) { k(x, y, 'f'); k(x, y + 1, 'd'); }
-    // yan dikmeler (arka)
-    for (let y = 4; y <= 59; y++) { k(2, y, 'S'); k(3, y, 'o'); k(4, y, 'n'); k(5, y, 'm'); k(6, y, 'S'); k(41, y, 'S'); k(42, y, 'n'); k(43, y, 'n'); k(44, y, 'm'); k(45, y, 'S'); }
-    // tahta döşeme: parlak üst kenar, aralıklı tahtalar, alt kiriş
-    for (let x = 2; x <= 45; x++) { k(x, 56, 'c'); k(x, 57, x % 11 === 0 ? 'v' : 'w'); k(x, 58, x % 11 === 0 ? 'v' : 'w'); k(x, 59, 'v'); k(x, 60, 'S'); }
-    for (const x of [6, 7, 40, 41]) { k(x, 61, 'S'); k(x, 62, 'S'); }
+    const yat = (x0, x1, y, c) => { for (let x = x0; x <= x1; x++) k(x, y, c); };
+    for (const [x, y, c] of [[23, 0, 'S'], [24, 0, 'S'], [22, 1, 'S'], [23, 1, 'f'], [24, 1, 'e'], [25, 1, 'S'], [22, 2, 'S'], [25, 2, 'S'], [23, 3, 'S'], [24, 3, 'S']]) k(x, y, c);
+    yat(2, 45, 4, 'S'); yat(3, 22, 5, 'o'); yat(23, 44, 5, 'n');                       // çatı
+    yat(3, 22, 6, 'n'); yat(23, 44, 6, 'm'); yat(3, 22, 7, 'n'); yat(23, 44, 7, 'm');
+    for (let x = 7; x < 44; x += 8) { k(x, 6, 'o'); k(x, 7, x < 23 ? 'm' : 'S'); }         // perçinler
+    yat(3, 44, 8, 'm'); yat(2, 45, 9, 'S');
+    for (let y = 10; y <= 55; y++) for (let x = 6; x <= 41; x++) {                        // baklava örgü + yatay kuşaklar
+      const kus = (y - 10) % 12 === 11;
+      k(x, y, kus ? 'd' : (x + y) % 8 === 0 || (x - y + 800) % 8 === 0 ? 'e' : '.');
+      if (kus && (x - 6) % 8 === 0) k(x, y, 'e');
+    }
+    for (let y = 4; y <= 59; y++) { k(2, y, 'S'); k(3, y, 'o'); k(4, y, 'n'); k(5, y, 'n'); k(42, y, 'n'); k(43, y, 'm'); k(44, y, 'm'); k(45, y, 'S'); }
+    yat(2, 45, 56, 'c'); yat(2, 45, 57, 'w'); yat(2, 45, 58, 'w'); yat(2, 45, 59, 'v'); yat(2, 45, 60, 'v'); yat(2, 45, 61, 'S');   // döşeme
+    for (let x = 9; x < 44; x += 10) { k(x, 57, 'v'); k(x, 58, 'v'); k(x - 1, 57, 'a'); }   // tahta derzleri ve çiviler
+    k(2, 56, 'S'); k(45, 56, 'S');
+    for (const x of [5, 6, 7, 40, 41, 42]) { k(x, 62, 'S'); k(x, 63, 'S'); }               // ayaklar
     return g.map(r => r.join(''));
   })();
-  const KAFES_ON2 = (() => {
+  const KAFES_ON_INCE = (() => {
     const W = 48, H = 64, g = Array.from({length: H}, () => Array(W).fill('.'));
     const k = (x, y, c) => { g[y][x] = c; };
-    for (let y = 10; y <= 55; y++) { k(2, y, 'S'); k(3, y, 'o'); k(4, y, 'n'); k(5, y, 'm'); k(6, y, 'S'); k(41, y, 'S'); k(42, y, 'n'); k(43, y, 'n'); k(44, y, 'm'); k(45, y, 'S'); }
-    for (let x = 2; x <= 45; x++) { k(x, 40, 'S'); k(x, 41, 'o'); k(x, 42, x < 24 ? 'n' : 'm'); k(x, 43, 'S'); }   // güvenlik çubuğu (kalça hizası)
-    for (const x of [4, 43]) { k(x, 41, 'W'); k(x, 42, 'o'); }                                                   // cıvatalar
+    for (let y = 10; y <= 55; y++) { k(2, y, 'S'); k(3, y, 'o'); k(4, y, 'n'); k(5, y, 'n'); k(42, y, 'n'); k(43, y, 'm'); k(44, y, 'm'); k(45, y, 'S'); }
+    for (let x = 2; x <= 45; x++) { k(x, 39, 'S'); k(x, 40, x < 24 ? 'o' : 'n'); k(x, 41, x < 24 ? 'n' : 'm'); k(x, 42, 'S'); }   // güvenlik çubuğu
+    k(4, 40, 'W'); k(43, 40, 'o');                                                           // cıvatalar
     return g.map(r => r.join(''));
   })();
 
@@ -371,7 +425,7 @@
     '.SffeemeeeeffeeS..',
     'SfeeheeeeeeeeheeS.',
     'SSSSSSSSSSSSSSSSSS'];
-  // ── Tünel işçileri: 24x23 (Kazım'la aynı oran: 10 satır baş, 7 gövde, 6 bacak); oyunda Scale2x ile büyütülür, sağa bakar; sola bakan aynalanır.
+  // ── Tünel işçileri: 24x23 (Kazım'la aynı oran: 10 satır baş, 7 gövde, 6 bacak); dünya pikseliyle çizilir, sağa bakar; sola bakan aynalanır.
   //    Baret B/C, varyantta değişir. Bacaklar poza bağlı: yürürken adım döngüsü (kat edilen yola göre), kazarken,
   //    iterken, yüklerken ve dururken bacaklar sabittir. Kazma: ahşap sap (w/v), çelik hilal baş (W/f). ──
   const ISCI = {
@@ -458,7 +512,7 @@
       '...SFUUUUUUEES..........', '....SFUSSUES............', '....SFUS.SES............', '....SUES.SES............',
       '....SaaS.SaaS...........', '....SaaaSSaaaS..........', '....SSSSSSSSSS..........']]
   };
-  // El arabası (24x11, iki kat çözünürlük): sapları işçinin ellerinde, paslı kasa, ahşap teker. Boş ve dolu
+  // El arabası (24x11): sapları işçinin ellerinde, paslı kasa, ahşap teker. Boş ve dolu
   const EL_ARABASI = {
     bos: [
       'ww......................', '.vww....................', '...vww..................', '.....vwSSSSSSSSSSSSSSS..',
@@ -470,28 +524,116 @@
       '..........vv....SwwS....', '..........vv...SwvvwS...', '................SwwS....']
   };
   // Baret renkleri: sarı (B/C), kırmızı (k/j), beyaz (W/f), mor (N/M)
+  // ── İnce (2x) el çizimleri: dünyada yarım boyda basılır (S.dunya). Olmayanlar EPX ile inceltilir. ──
+  const FENER_INCE = [
+    '....SS....',
+    '...S..S...',
+    '...S..S...',
+    '..SSSSSS..',
+    '.SfffeeeS.',
+    'SSSSSSSSSS',
+    '.SWzzzzzS.',
+    '.SzzzozzS.',
+    '.SzzonozS.',
+    '.SzzonozS.',
+    '.SzzzozzS.',
+    '.SzzzzzoS.',
+    'SSSSSSSSSS',
+    '..SfffeS..',
+    '...SSSS...',
+    '..........'];   // 10x16: halka, şapka, çerçeveli cam, alev, taban
+  const MAKARA_INCE = [
+    '........SS........',
+    '.....SSSffSSS.....',
+    '...SSffffffffSS...',
+    '..SSffffSSffffSS..',
+    '..SfffSff..SfeeS..',
+    '.SfffS..f...ffeeS.',
+    '.SffS...SS.ffSeeS.',
+    '.Sffff.WfdSf..eeS.',
+    'SffS.fSffddS..SeeS',
+    'SffS..SddddSe.SeeS',
+    '.Sff..fSddS.eeeeS.',
+    '.SffSff.SS...SeeS.',
+    '.Sffff...e..SeeeS.',
+    '..SfeeS..eeSeeeS..',
+    '..SSeeeeSSeeeeSS..',
+    '...SSeeeeeeeeSS...',
+    '.....SSSeeSSS.....',
+    '........SS........'];   // 18x18: jant, altı kol, göbek
+  const MERDIVEN_INCE = [
+    'cwvS......cwvS',
+    'cwvS......cwvS',
+    'cwvccccccccwvS',
+    'cfvwwwwwwwcfvS',
+    'cwvvvvvvvvcwvS',
+    'cwvSSSSSSScwvS',
+    'cwvS......cwvS',
+    'cwvS......cwvS',
+    'cwvS......cwvS',
+    'cwvS......cwvS',
+    'cwvccccccccwvS',
+    'cfvwwwwwwwcfvS',
+    'cwvvvvvvvvcwvS',
+    'cwvSSSSSSScwvS',
+    'cwvS......cwvS',
+    'cwvS......cwvS'];   // 14x16: parlak kenarlı dikmeler, çivili basamaklar, duvara düşen gölge
+  // 56x48 kulübe: taş baca (harçlı), kademeli kiremit çatı, saçak, damarlı tahta duvar, çerçeveli ve parıltılı pencere, kapı
+  const KULUBE_INCE = [
+    '....................................SSSSSSSSSSSS........',
+    '....................................ffffffeeeeee........',
+    '........................SSSSSSSS....SSSSSSSSSSSS........',
+    '.......................SllkkkkllS.....SfffdeeS..........',
+    '......................SkjlkkkkjlkS....SfffdeeS..........',
+    '....................SkkkjkkkkkjkkkkS..SddddddS..........',
+    '...................SjjjjjjjjjjjjjjjjS.SdffeeeS..........',
+    '..................SkkllkkkkllkkkkllkkSSdffeeeS..........',
+    '................SkkkkjlkkkkjlkkkkjlkkkkSffeeeS..........',
+    '...............SkkkkkjkkkkkjkkkkkjkkkkkjSddddS..........',
+    '..............SjjjjjjjjjjjjjjjjjjjjjjjjjjSdeeS..........',
+    '.............SkkkkllkkkkllkkkkllkkkkllkkkkSeeS..........',
+    '............SlkkkkjlkkkkjlkkkkjlkkkkjlkkkkjSeS..........',
+    '..........SkjkkkkkjkkkkkjkkkkkjkkkkkjkkkkkjkkS..........',
+    '.........SjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjS.........',
+    '........SllkkkkllkkkkllkkkkllkkkkllkkkkllkkkkllS........',
+    '......SkkjlkkkkjlkkkkjlkkkkjlkkkkjlkkkkjlkkkkjlkkS......',
+    '.....SkkkjkkkkkjkkkkkjkkkkkjkkkkkjkkkkkjkkkkkjkkkkS.....',
+    '....SjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjS....',
+    '...SkkllkkkkllkkkkllkkkkllkkkkllkkkkllkkkkllkkkkllkkS...',
+    '..SkkkjlkkkkjlkkkkjlkkkkjlkkkkjlkkkkjlkkkkjlkkkkjlkkkS..',
+    'SkkkkkjkkkkkjkkkkkjkkkkkjkkkkkjkkkkkjkkkkkjkkkkkjkkkkkjS',
+    'jjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjj',
+    'kkkllkkkkllkkkkllkkkkllkkkkllkkkkllkkkkllkkkkllkkkkllkkk',
+    '..SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS..',
+    '..SaSaSaSaSaSaSaSaSaSaSaSaSaSaSaSaSaSaSaSaSaSaSaSaSaSa..',
+    '....SccccccccccccccccccccccccccccccccccccccccccccccS....',
+    '....SwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwS....',
+    '....SwwwwwwwwwwwwwwawwwwwwwwwwwwwwwwwvwwwwawwwwwwwwS....',
+    '....SwwwwwwwwwwwwwwvwwwwwwwwwwwwwwwwwwwwwwwvwwwvwwwS....',
+    '....SwwwwwSSSSSSSSSSSSSSvwwwwwSSSSSSSSSSSSwwwwvvwwwS....',
+    '....SvvvvvSWzzzzvvWzzzzSvvvvvvScbbabbabbbSvvvvvvvvvS....',
+    '....ScccccSzzzzzvvzzzzzSccccccScbbabbabbbScccccccccS....',
+    '....SwwwwwSzzzzzvvzzzzzSwwwwwwScbbabbabbbSwwwwwwvwwS....',
+    '....SawwwwSzzzzzvvzzzzzSwwwwawScbbabbabbbSwwwwwwwwwS....',
+    '....SwwwwwSooooovvoooooSwwwwwwScbbabbabbbSwwwwwwvwwS....',
+    '....SvwwwwSvvvvvvvvvvvvSwwwwwwScbbabbabbbSwwwwwwwwwS....',
+    '....SvvvvvSvvvvvvvvvvvvSvvvvvvScbbabbabbbSvvvvvvvvvS....',
+    '....ScccccSWzzzzvvWzzzzSccccccSaaaaaaaaaaScccccccccS....',
+    '....SwwwwwSzzzzzvvzzzzzSwwwwwwScbbabbaonbSwwwwwwwwwS....',
+    '....SwwwwwSzzzzzvvzzzzzSvwwwwwScbbabbanbbSwwwwwwwwwS....',
+    '....SwwwwwSzzzzzvvzzzzzSwwwwwwScbbabbabbbSwwwwwwvwwS....',
+    '....SwwwwwSooooovvoooooSwwwwwwScbbabbabbbSwwwwwvwwwS....',
+    '....SvvvvvSSSSSSSSSSSSSSvvvvvvScbbabbabbbSvvvvvvvvvS....',
+    '....ScccccccccccccccccccccccccScbbabbabbbScccccccccS....',
+    '....SwwwvvvvvvvvvvvvvvvvvvwwwwScbbabbabbbSwwwwwwwwwS....',
+    '....SwwwwwwwwwwwwwwwwwwawwwwwwScbbabbabbbSwwwwavwwwS....',
+    '....SwvwwwwwwwwwwwwwwwwwwwwweeeeeeeeeeeeeeeewwwwwwwS....'];
+  INCE.set(FENER, FENER_INCE); INCE.set(MAKARA, MAKARA_INCE); INCE.set(MERDIVEN, MERDIVEN_INCE);
+  INCE.set(KULUBE, KULUBE_INCE); INCE.set(KULUBE_GUNDUZ, KULUBE_INCE.map(r => r.replace(/z/g, 'r')));
   const BARET = {sari: ['B', 'C'], kirmizi: ['k', 'j'], beyaz: ['W', 'f'], mor: ['N', 'M']};
   function isciKare(poz, k, renk) {
     const [a, b] = BARET[renk] || BARET.sari;
     return ISCI[poz][k % ISCI[poz].length].map(r => r.replace(/B/g, a).replace(/C/g, b));
-  }
-  /** Scale2x (EPX) harita üzerinde: her piksel 2x2 olur, köşegen kenarlar yumuşar (Kazım'la aynı yöntem).
-   *  Tünel işçileri ve el arabası bununla Kazım boyuna büyütülür: özgün piksel = bir dünya birimi. */
-  const ikiKatBellek = new Map();
-  function ikiKat(harita, anahtar) {
-    if (anahtar && ikiKatBellek.has(anahtar)) return ikiKatBellek.get(anahtar);
-    const h = harita.length, w = Math.max(...harita.map(r => r.length)), a = (x, y) => (harita[y] && harita[y][x]) || '.';
-    const cikti = Array.from({length: h * 2}, () => Array(w * 2).fill('.'));
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-      const P = a(x, y), A = a(x, y - 1), B = a(x + 1, y), C = a(x - 1, y), D = a(x, y + 1);
-      cikti[2 * y][2 * x] = C === A && C !== D && A !== B ? A : P;
-      cikti[2 * y][2 * x + 1] = A === B && A !== C && B !== D ? B : P;
-      cikti[2 * y + 1][2 * x] = D === C && D !== B && C !== A ? C : P;
-      cikti[2 * y + 1][2 * x + 1] = B === D && B !== A && D !== C ? D : P;
-    }
-    const sonuc = cikti.map(r => r.join(''));
-    if (anahtar) ikiKatBellek.set(anahtar, sonuc);
-    return sonuc;
   }
   const AMETIST = [             // 7x6 ametist kümesi
     '...O...',
@@ -515,24 +657,23 @@
     '6': ['SSS', 'S..', 'SSS', 'S.S', 'SSS'], '7': ['SSS', '..S', '..S', '..S', '..S'],
     '8': ['SSS', 'S.S', 'SSS', 'S.S', 'SSS'], '9': ['SSS', 'S.S', 'SSS', '..S', 'SSS'],
     'm': ['...', '...', 'SSS', 'S.S', 'S.S'], '.': ['...', '...', '...', '...', '.S.'],
-    '+': ['...', '.S.', 'SSS', '.S.', '...'], '-': ['...', '...', 'SSS', '...', '...']
+    '+': ['...', '.S.', 'SSS', '.S.', '...'], '-': ['...', '...', 'SSS', '...', '...'],
+    'S': ['SSS', 'S..', 'SSS', '..S', 'SSS'], 'E': ['SSS', 'S..', 'SS.', 'S..', 'SSS'], 'N': ['S..S', 'SS.S', 'S.SS', 'S..S', 'S..S']
   };
 
   // Kırık kazma (9x8): boş kazı işareti — baş üstte, sap ortadan kırık (sade)
   const KIRIK_KAZMA = ['..fff....', '.f.e.f...', 'f..w..f..', '...w.....', '....w....', '.........', '.....w...', '......w..'];
   const KILIT = ['..fff..', '.f...f.', '.f...f.', 'nnnnnnn', 'nnnSnnn', 'nnnSnnn', 'nnnnnnn'];   // 7x7 kilit (kazanılmamış kostüm)
-  const IKONLAR = { ses: [      // hoparlör + ses dalgaları
-      '.....S......S...', '....SS...S...S..', 'SSSSSS....S..S..', 'SSSSSS....S...S.', 'SSSSSS....S...S.',
-      'SSSSSS....S...S.', 'SSSSSS....S..S..', '....SS...S...S..', '.....S......S...', '................'],
-    sessiz: [                   // hoparlör + çarpı
-      '.....S..........', '....SS..........', 'SSSSSS..S...S...', 'SSSSSS...S.S....', 'SSSSSS....S.....',
-      'SSSSSS...S.S....', 'SSSSSS..S...S...', '....SS..........', '.....S..........', '................'],
+  // Arayüz ikonları: tuşlarda 2 CSS pikseli = 1 ikon pikseli (yazının çizgi kalınlığıyla aynı); hep tam sayı ölçek.
+  const IKONLAR = { ses: [      // hoparlör + ses dalgaları (12x8)
+      '....S.......', '...SS...S...', 'SSSSS.S..S..', 'SSSSS..S.S..', 'SSSSS..S.S..', 'SSSSS.S..S..', '...SS...S...', '....S.......'],
+    sessiz: [                   // hoparlör + çarpı (12x8)
+      '....S.......', '...SS.......', 'SSSSS.S...S.', 'SSSSS..S.S..', 'SSSSS...S...', 'SSSSS..S.S..', '...SS.S...S.', '....S.......'],
     kostum: [   // tişört (kostümler)
       '...SSSS..SSSS...', '.SSSSSSSSSSSSSS.', 'SSSSSSSSSSSSSSSS', 'SSSSSSSSSSSSSSSS', 'SSS.SSSSSSSS.SSS',
       '....SSSSSSSS....', '....SSSSSSSS....', '....SSSSSSSS....', '....SSSSSSSS....', '................'],
-    menu: [
-      '................', '..SSSSSSSSSSSS..', '..SSSSSSSSSSSS..', '................', '..SSSSSSSSSSSS..',
-      '..SSSSSSSSSSSS..', '................', '..SSSSSSSSSSSS..', '..SSSSSSSSSSSS..', '................'],
+    menu: [                     // üç çizgi (10x7)
+      'SSSSSSSSSS', '..........', '..........', 'SSSSSSSSSS', '..........', '..........', 'SSSSSSSSSS'],
     arsiv: [
       '................', '..SSSSSSSSSSSS..', '..SWWWWWWWWWWS..', '..SSSSSSSSSSSS..', '...SwwwwwwwwS...',
       '...SwwSSSSwwS...', '...SwwwwwwwwS...', '...SwwwwwwwwS...', '...SSSSSSSSSS...', '................'],
@@ -545,11 +686,9 @@
     yardim: [
       '................', '.....SSSSS......', '....SS...SS.....', '.........SS.....', '.......SSS......',
       '......SS........', '......SS........', '................', '......SS........', '................'],
-    ayar: [                     // 16x16 dişli çark: sekiz diş, ortada delik
-      '......SSSS......', '......SSSS......', '..SS..SSSS..SS..', '..SSSSSSSSSSSS..',
-      '...SSSSSSSSSS...', '...SSSS..SSSS...', 'SSSSSS....SSSSSS', 'SSSSS......SSSSS',
-      'SSSSS......SSSSS', 'SSSSSS....SSSSSS', '...SSSS..SSSS...', '...SSSSSSSSSS...',
-      '..SSSSSSSSSSSS..', '..SS..SSSS..SS..', '......SSSS......', '......SSSS......'] };
+    ayar: [                     // 11x11 dişli çark: sekiz diş, ortada delik
+      '....SSS....', '.S..SSS..S.', '.SSSSSSSSS.', '..SSSSSSS..', 'SSSS...SSSS', 'SSSS...SSSS',
+      'SSSS...SSSS', '..SSSSSSS..', '.SSSSSSSSS.', '.S..SSS..S.', '....SSS....'] };
 
   function renk(token) {
     return getComputedStyle(document.documentElement).getPropertyValue('--px-' + token).trim() || '#f0f';
@@ -568,6 +707,24 @@
     if (anahtar) onbellek.set(anahtar, c);
     return c;
   }
+  /** EPX (Scale2x): her pikseli 2x2'ye böler, köşegen kenarları yumuşatır. El çizimi ince sürümü olmayan haritalar için. */
+  function epx(m) {
+    const h = m.length, w = Math.max(...m.map(r => r.length)), g = (x, y) => (x >= 0 && y >= 0 && x < w && y < h && m[y][x]) || '.';
+    const o = Array.from({length: h * 2}, () => Array(w * 2).fill('.'));
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const P = g(x, y), A = g(x, y - 1), B = g(x + 1, y), C = g(x - 1, y), D = g(x, y + 1);
+      o[2 * y][2 * x] = C === A && C !== D && A !== B ? A : P;
+      o[2 * y][2 * x + 1] = A === B && A !== C && B !== D ? B : P;
+      o[2 * y + 1][2 * x] = D === C && D !== B && C !== A ? C : P;
+      o[2 * y + 1][2 * x + 1] = B === D && B !== A && D !== C ? D : P;
+    }
+    return o.map(r => r.join(''));
+  }
+  function ince(h) { let v = INCE.get(h); if (!v) { v = epx(h); INCE.set(h, v); } return v; }
+  function tuvalInce(harita, anahtar) { return tuval(ince(harita), anahtar ? anahtar + '@i' : null); }
+  /** Dünyaya çizim (bağlam R=2 ölçekli): haritanın ince sürümü yarım boyda, yani her harita pikseli bir dünya birimi
+   *  kaplar ama ayrıntı ince pikseldedir. */
+  function dunya(ctx, harita, x, y, anahtar) { const t = tuvalInce(harita, anahtar); ctx.drawImage(t, Math.round(x), Math.round(y), t.width / 2, t.height / 2); }
   function ciz(ctx, harita, x, y, anahtar) { ctx.drawImage(tuval(harita, anahtar), Math.round(x), Math.round(y)); }
   function bindir(ctx, parca, ox, oy, anahtar) { ciz(ctx, parca[2], ox + parca[0], oy + parca[1], anahtar); }
 
@@ -579,7 +736,7 @@
       const r = RAKAM[ch];
       if (!r) { kx += 2; continue; }
       r.forEach((satir, j) => [...satir].forEach((p, i) => p !== '.' && ctx.fillRect(kx + i, y + j, 1, 1)));
-      kx += 4;
+      kx += r[0].length + 1;
     }
     return kx - x - 1;
   }
@@ -595,85 +752,96 @@
     return (a + (b - a) * u) * (1 - v) + (c + (d - c) * u) * v;
   };
   /** Topak: gürültüyle bozulmuş elips; yükseklik (0..1) ya da dışarıdaysa -1. */
-  function topak(N, cx, cy, rx, ry, tohum, pürüz, tumsek = 3, koseli = .22) {
+  /** s: ölçek (N / 32). Her piksel, 32'lik ızgaradaki karşılığının merkezinden örneklenir; s = 1 iken eski çizimin aynısı. */
+  function topak(N, cx, cy, rx, ry, tohum, pürüz, tumsek = 3, koseli = .22, s = 1) {
     const H = Array.from({length: N}, () => new Float32Array(N).fill(-1));
-    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    for (let py = 0; py < N; py++) for (let px = 0; px < N; px++) {
+      const x = (px + .5) / s - .5, y = (py + .5) / s - .5;
       const aci = Math.atan2(y - cy, x - cx), sinir = 1 + koseli * (gurultu(Math.cos(aci) * 6 + 9, Math.sin(aci) * 6 + 9, 3, tohum) - .5);
       const d = ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2;
-      if (d < sinir) H[y][x] = Math.sqrt(1 - d / sinir) + pürüz * (gurultu(x, y, tumsek, tohum + 7) - .5) + pürüz * .5 * (gurultu(x, y, tumsek / 2, tohum + 9) - .5);
+      if (d < sinir) H[py][px] = Math.sqrt(1 - d / sinir) + pürüz * (gurultu(x, y, tumsek, tohum + 7) - .5) + pürüz * .5 * (gurultu(x, y, tumsek / 2, tohum + 9) - .5);
     }
     return H;
   }
-  function isik(H, x, y) {
-    const N = H.length, h = (i, j) => (i < 0 || j < 0 || i >= N || j >= N || H[j][i] < 0) ? 0 : H[j][i];
-    const nx = (h(x - 1, y) - h(x + 1, y)) * 1.6, ny = (h(x, y - 1) - h(x, y + 1)) * 1.6, n = Math.hypot(nx, ny, 1);
+  function isik(H, x, y, s = 1) {
+    const N = H.length, h = (i, j) => (i < 0 || j < 0 || i >= N || j >= N || H[j][i] < 0) ? 0 : H[j][i], k = 1.6 * s;   // eğim 32'lik birim başına
+    const nx = (h(x - 1, y) - h(x + 1, y)) * k, ny = (h(x, y - 1) - h(x, y + 1)) * k, n = Math.hypot(nx, ny, 1);
     return Math.max(0, (nx * IS[0] + ny * IS[1] + IS[2]) / n);
   }
-  function ciz32(tur) {
-    const N = 32, c = document.createElement('canvas'); c.width = c.height = N;
+  /** Cevheri N x N ızgarada doğrudan çizer (küçültme yok). Biçim 32'lik ızgarada tanımlıdır; s = N / 32 ile her piksel
+   *  32'lik karşılığının merkezinden örneklenir, böylece ışık, ton geçişi, kristal yüzleri ve dış çizgi her boyda o
+   *  boyun kendi pikselinde keskin çıkar. N = 32 iken çizim eskisiyle birebir aynıdır. */
+  function cizN(tur, N = 32, cizgisiz = false) {
+    const s = N / 32, c = document.createElement('canvas'); c.width = c.height = N;
     const x = c.getContext('2d'), R = {}, r = t => R[t] || (R[t] = renk(t));
     const p = (i, j, t) => { x.fillStyle = r(t); x.fillRect(i, j, 1, 1); };
     const doluMu = new Uint8Array(N * N), koy = (i, j, t) => { if (i < 0 || j < 0 || i >= N || j >= N) return; doluMu[j * N + i] = 1; p(i, j, t); };
+    const U = i => (i + .5) / s - .5;                                        // piksel -> 32'lik koordinat
+    const P = v => Math.min(N - 1, Math.floor((v + .5) * s));               // 32'lik koordinat -> piksel
+    const nokta = (liste, t, dolmali = true) => { for (const [i, j] of liste) { const a = P(i), b = P(j); if (!dolmali || doluMu[b * N + a]) p(a, b, t); } };
+    const tpk = (cx, cy, rx, ry, tohum, pz, tm, ks) => topak(N, cx, cy, rx, ry, tohum, pz, tm, ks, s);
     const rampa = (H, ton, ek, isikPay = .8, yukPay = .35) => {
       for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
         if (H[j][i] < 0) continue;
-        let v = isik(H, i, j) * isikPay + H[j][i] * yukPay + (ek ? ek(i, j) : 0);
+        let v = isik(H, i, j, s) * isikPay + H[j][i] * yukPay + (ek ? ek(U(i), U(j)) : 0);
         v += ((i + j * 3) % 4) * .02;                                       // hafif düzenli tarama
         koy(i, j, ton[Math.max(0, Math.min(ton.length - 1, Math.floor(v * ton.length * .92)))]);
       }
     };
     if (tur === 'toprak') {
-      const H = topak(N, 16, 19, 12.5, 9.5, 3, .35);
+      const H = tpk(16, 19, 12.5, 9.5, 3, .35);
       rampa(H, ['toprak-1', 'toprak-1', 'toprak-2', 'toprak-2', 'toprak-3']);
-      for (const [i, j, k] of [[10, 18, 2], [19, 21, 3], [14, 24, 2], [22, 16, 2], [8, 22, 1]]) {   // çakıllar
+      for (const [i0, j0, k0] of [[10, 18, 2], [19, 21, 3], [14, 24, 2], [22, 16, 2], [8, 22, 1]]) {   // çakıllar
+        const i = P(i0), j = P(j0), k = Math.max(1, Math.round(k0 * s));
         for (let a = 0; a < k; a++) for (let b = 0; b < k; b++) if (doluMu[(j + b) * N + i + a]) p(i + a, j + b, a + b === 0 ? 'kaya-3' : 'kaya-2');
-        if (doluMu[(j + k) * N + i]) p(i, j + k, 'toprak-1');
+        if (j + k < N && doluMu[(j + k) * N + i]) p(i, j + k, 'toprak-1');
       }
-      for (const [i, j] of [[13, 13], [21, 15], [9, 17]]) if (doluMu[j * N + i]) p(i, j, 'toprak-3');
+      nokta([[13, 13], [21, 15], [9, 17]], 'toprak-3');
       // filiz
-      for (const [i, j, t] of [[16, 10, 'cim'], [16, 9, 'cim'], [16, 8, 'cim'], [15, 7, 'zumrut'], [14, 6, 'zumrut'], [13, 6, 'cim'], [17, 7, 'cim'], [18, 6, 'zumrut'], [19, 6, 'cim'], [17, 8, 'cim']]) koy(i, j, t);
+      for (const [i, j, t] of [[16, 10, 'cim'], [16, 9, 'cim'], [16, 8, 'cim'], [15, 7, 'zumrut'], [14, 6, 'zumrut'], [13, 6, 'cim'], [17, 7, 'cim'], [18, 6, 'zumrut'], [19, 6, 'cim'], [17, 8, 'cim']]) koy(P(i), P(j), t);
     } else if (tur === 'komur') {
       // yüzeyli antrasit: köşeli siluet, çok sayıda kırık yüzey; yüzey normali kürenin normaline yakın + rastgele sapma
-      const H = topak(N, 16, 17, 12.5, 11, 11, .05, 3, .5);
+      const H = tpk(16, 17, 12.5, 11, 11, .05, 3, .5);
       const tohumlar = Array.from({length: 26}, (_, k) => ({x: 4 + h32(k, 1, 4) * 24, y: 5 + h32(k, 2, 4) * 24, sx: h32(k, 3, 4) * 2 - 1, sy: h32(k, 4, 4) * 2 - 1}));
       for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
         if (H[j][i] < 0) continue;
-        let en = 1e9, ik = 1e9, s = null;
-        for (const t of tohumlar) { const d = (i - t.x) ** 2 + (j - t.y) ** 2; if (d < en) { ik = en; en = d; s = t; } else if (d < ik) ik = d; }
-        const kx = (s.x - 16) / 13, ky = (s.y - 17) / 12, nx = kx * 1.1 + s.sx * .85, ny = ky * 1.1 + s.sy * .85, n = Math.hypot(nx, ny, 1);
+        const X = U(i), Y = U(j);
+        let en = 1e9, ik = 1e9, t0 = null;
+        for (const t of tohumlar) { const d = (X - t.x) ** 2 + (Y - t.y) ** 2; if (d < en) { ik = en; en = d; t0 = t; } else if (d < ik) ik = d; }
+        const kx = (t0.x - 16) / 13, ky = (t0.y - 17) / 12, nx = kx * 1.1 + t0.sx * .85, ny = ky * 1.1 + t0.sy * .85, n = Math.hypot(nx, ny, 1);
         const v = (nx * IS[0] + ny * IS[1] + IS[2]) / n;
-        const kenar = Math.sqrt(ik) - Math.sqrt(en) < .9;
+        const kenar = Math.sqrt(ik) - Math.sqrt(en) < .9 / s;               // kırık çizgisi her boyda bir piksel
         koy(i, j, kenar ? (v > .7 ? 'komur-3' : 'siyah') : v > .88 ? 'komur-3' : v > .7 ? 'komur-2' : v > .45 ? 'komur-1' : 'siyah');
       }
-      for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) if (doluMu[j * N + i] && h32(i, j, 77) < .035 && (i + j) < 30) p(i, j, 'beyaz');   // cam gibi parlama
+      for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) if (doluMu[j * N + i] && h32(i, j, 77) < .035 && (U(i) + U(j)) < 30) p(i, j, 'beyaz');   // cam gibi parlama
     } else if (tur === 'demir') {
-      const H = topak(N, 16, 17, 13, 11, 17, .4);
+      const H = tpk(16, 17, 13, 11, 17, .4);
       rampa(H, ['kaya-1', 'kaya-2', 'kaya-2', 'kaya-3', 'kaya-3']);
       for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {                 // hematit damarları
         if (H[j][i] < 0) continue;
-        const g = gurultu(i, j, 4, 23) * .7 + gurultu(i, j, 2, 29) * .3;
-        if (g > .56) { const v = isik(H, i, j) + (g - .56); p(i, j, v > .95 ? 'demir-3' : v > .6 ? 'demir-2' : 'demir-1'); }
+        const X = U(i), Y = U(j), g = gurultu(X, Y, 4, 23) * .7 + gurultu(X, Y, 2, 29) * .3;
+        if (g > .56) { const v = isik(H, i, j, s) + (g - .56); p(i, j, v > .95 ? 'demir-3' : v > .6 ? 'demir-2' : 'demir-1'); }
       }
-      for (const [i, j] of [[11, 10], [12, 10], [20, 13], [15, 19], [9, 16]]) if (doluMu[j * N + i]) p(i, j, 'beyaz');   // metalik pırıltı
+      nokta([[11, 10], [12, 10], [20, 13], [15, 19], [9, 16]], 'beyaz');   // metalik pırıltı
     } else if (tur === 'gumus') {
       // gri kaya içinde doğal gümüş: parlak, kıvrımlı teller ve küçük külçeler
-      const H = topak(N, 16, 17, 13, 11, 71, .4);
+      const H = tpk(16, 17, 13, 11, 71, .4);
       rampa(H, ['kaya-1', 'kaya-1', 'kaya-2', 'kaya-2', 'kaya-3']);
       for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
         if (H[j][i] < 0) continue;
-        const g = gurultu(i * 1.4, j * .7, 3, 83);
-        if (g > .62) { const v = isik(H, i, j) + (g - .62) * 2; p(i, j, v > 1 ? 'beyaz' : v > .75 ? 'gumus-3' : v > .45 ? 'gumus-2' : 'gumus-1'); }
+        const g = gurultu(U(i) * 1.4, U(j) * .7, 3, 83);
+        if (g > .62) { const v = isik(H, i, j, s) + (g - .62) * 2; p(i, j, v > 1 ? 'beyaz' : v > .75 ? 'gumus-3' : v > .45 ? 'gumus-2' : 'gumus-1'); }
       }
-      for (const [i, j] of [[11, 10], [12, 10], [19, 13], [14, 19], [22, 18]]) if (doluMu[j * N + i]) p(i, j, 'beyaz');
+      nokta([[11, 10], [12, 10], [19, 13], [14, 19], [22, 18]], 'beyaz');
     } else if (tur === 'zumrut') {
       // zümrüt: gri şist kayaç üstünde altıgen, düz tepeli yeşil beril prizmaları; ışık sol üstten
-      const Hk = topak(N, 16, 27, 12, 4, 91, .3);
+      const Hk = tpk(16, 27, 12, 4, 91, .3);
       rampa(Hk, ['kaya-1', 'kaya-1', 'kaya-2', 'kaya-2', 'kaya-3']);
-      const tri = (a, b, d, t) => {
-        const [x0, y0] = a, [x1, y1] = b, [x2, y2] = d, A = (x1 - x0) * (y2 - y0) - (x2 - x0) * (y1 - y0);
-        for (let j = Math.floor(Math.min(y0, y1, y2)); j <= Math.ceil(Math.max(y0, y1, y2)); j++) for (let i = Math.floor(Math.min(x0, x1, x2)); i <= Math.ceil(Math.max(x0, x1, x2)); i++) {
-          const px = i + .5, py = j + .5, w0 = ((x1 - px) * (y2 - py) - (x2 - px) * (y1 - py)) / A, w1 = ((x2 - px) * (y0 - py) - (x0 - px) * (y2 - py)) / A;
-          if (w0 >= -.02 && w1 >= -.02 && 1 - w0 - w1 >= -.02) koy(i, j, t);
+      const tri = (a, b, d, t) => {                                           // köşeler 32'lik ızgarada; test piksel merkezinde
+        const [x0, y0] = a, [x1, y1] = b, [x2, y2] = d, A = (x1 - x0) * (y2 - y0) - (x2 - x0) * (y1 - y0), e = .02 / s;
+        for (let j = Math.floor(Math.min(y0, y1, y2) * s); j <= Math.ceil(Math.max(y0, y1, y2) * s); j++) for (let i = Math.floor(Math.min(x0, x1, x2) * s); i <= Math.ceil(Math.max(x0, x1, x2) * s); i++) {
+          const px = (i + .5) / s, py = (j + .5) / s, w0 = ((x1 - px) * (y2 - py) - (x2 - px) * (y1 - py)) / A, w1 = ((x2 - px) * (y0 - py) - (x0 - px) * (y2 - py)) / A;
+          if (w0 >= -e && w1 >= -e && 1 - w0 - w1 >= -e) koy(i, j, t);
         }
       };
       const kristal = (cx, alt, ust, gen, egim, tonlar) => {   // altı köşeli prizma: sol yüz, ön yüz, sağ yüz ve sivri tepe
@@ -686,32 +854,35 @@
       kristal(11, 26, 9, 3.2, -1, ['zumrut-2', 'zumrut-1', 'zumrut-3', 'zumrut-2']);
       kristal(20, 27, 6, 3.6, 1, ['zumrut-3', 'zumrut-2', 'zumrut-4', 'zumrut-3']);
       kristal(15.5, 28, 13, 2.6, 0, ['zumrut-3', 'zumrut-1', 'zumrut-4', 'zumrut-2']);
-      for (const [i, j] of [[19, 9], [20, 10], [10, 13]]) if (doluMu[j * N + i]) p(i, j, 'beyaz');
-      for (const [i, j] of [[25, 5], [26, 4], [24, 4], [25, 3], [25, 4]]) p(i, j, 'beyaz');   // pırıltı
+      nokta([[19, 9], [20, 10], [10, 13]], 'beyaz');
+      if (s === 1) nokta([[25, 5], [26, 4], [24, 4], [25, 3], [25, 4]], 'beyaz', false);   // pırıltı (artı)
+      else { const a = P(25), b = P(4); for (const [i, j] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) if (a + i < N && b + j >= 0) p(a + i, b + j, 'beyaz'); }
     } else if (tur === 'altin') {
-      const H = topak(N, 16, 18, 12.5, 9.5, 41, .55, 6, .35);
+      const H = tpk(16, 18, 12.5, 9.5, 41, .55, 6, .35);
       rampa(H, ['demir-1', 'altin-1', 'altin-1', 'altin-2', 'altin-2', 'altin-3', 'fener'], null, 1.05, .2);
-      for (const [i, j] of [[10, 12], [11, 12], [10, 13], [17, 14], [22, 17], [13, 20]]) if (doluMu[j * N + i]) p(i, j, 'beyaz');
-      for (const [i, j] of [[24, 22], [25, 21], [7, 21], [8, 22]]) if (doluMu[j * N + i]) p(i, j, 'kum');   // kuvars kırıntısı
+      nokta([[10, 12], [11, 12], [10, 13], [17, 14], [22, 17], [13, 20]], 'beyaz');
+      nokta([[24, 22], [25, 21], [7, 21], [8, 22]], 'kum');   // kuvars kırıntısı
     } else if (tur === 'elmas') {
       // ham elmas: koyu kimberlit kaya içinde kesilmemiş, sekizyüzlü kristaller (emojiye benzeyen pırlanta kesimi değil)
-      const H = topak(N, 16, 17, 13, 11, 61, .45);
+      const H = tpk(16, 17, 13, 11, 61, .45);
       rampa(H, ['kaya-1', 'kaya-1', 'kaya-2', 'kaya-2', 'kaya-3']);
       const kristal = (cx, cy, a, b) => {
-        for (let j = Math.floor(cy - b); j <= Math.ceil(cy + b); j++) for (let i = Math.floor(cx - a); i <= Math.ceil(cx + a); i++) {
-          const dx = (i + .5 - cx) / a, dy = (j + .5 - cy) / b, d = Math.abs(dx) + Math.abs(dy);
+        for (let j = Math.floor((cy - b) * s) - 1; j <= Math.ceil((cy + b) * s) + 1; j++) for (let i = Math.floor((cx - a) * s) - 1; i <= Math.ceil((cx + a) * s) + 1; i++) {
+          if (i < 0 || j < 0 || i >= N || j >= N) continue;
+          const dx = ((i + .5) / s - cx) / a, dy = ((j + .5) / s - cy) / b, d = Math.abs(dx) + Math.abs(dy);
           if (d > 1) continue;
-          const t = d > .8 ? 'elmas-1' : dy < 0 ? (dx < 0 ? 'beyaz' : 'elmas-3') : (dx < 0 ? 'elmas-2' : 'elmas-1');
+          const t = d > 1 - .2 / s ? 'elmas-1' : dy < 0 ? (dx < 0 ? 'beyaz' : 'elmas-3') : (dx < 0 ? 'elmas-2' : 'elmas-1');
           if (doluMu[j * N + i]) p(i, j, t);
         }
       };
       kristal(15, 15, 6.5, 7.5); kristal(23, 21, 3.5, 4); kristal(9, 21, 2.5, 3);
-      for (const [i, j] of [[12, 11], [13, 10], [22, 19]]) if (doluMu[j * N + i]) p(i, j, 'beyaz');
+      nokta([[12, 11], [13, 10], [22, 19]], 'beyaz');
     } else {   // zibilyon: içi kor gibi yanan efsanevi kristal küre
-      const H = topak(N, 16, 16, 12, 12, 53, .25);
+      const H = tpk(16, 16, 12, 12, 53, .25);
       rampa(H, ['magma-1', 'magma-2', 'magma-2', 'magma-3', 'fener'], (i, j) => .35 * Math.max(0, 1 - Math.hypot(i - 15, j - 15) / 9));
-      for (const [i, j] of [[11, 10], [12, 10], [11, 11], [20, 21]]) p(i, j, 'beyaz');
+      nokta([[11, 10], [12, 10], [11, 11], [20, 21]], 'beyaz');
     }
+    if (cizgisiz) return c;
     // koyu dış çizgi
     const cizgi = [];
     for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
@@ -721,15 +892,12 @@
     x.fillStyle = r('siyah'); for (const [i, j] of cizgi) x.fillRect(i, j, 1, 1);
     return c;
   }
-  /** Cevher görseli: 32 (asıl) ya da küçük boyda yumuşak küçültülmüş kopya. Tema değişince önbellek temizlenir. */
+  /** Cevher görseli, istenen boyda (32 asıl boy). Küçültülmüş kopya değildir: her boy kendi ızgarasında yeniden çizilir
+   *  (cizN), dış çizgi de o boyun pikselindedir. Tema değişince önbellek temizlenir. */
   function cevher(tur, boy = 32) {
     const k = 'cvh-' + tur + '-' + boy;
-    if (onbellek.has(k)) return onbellek.get(k);
-    const asil = onbellek.get('cvh-' + tur + '-32') || (() => { const c = ciz32(tur); onbellek.set('cvh-' + tur + '-32', c); return c; })();
-    if (boy === 32) return asil;
-    const c = document.createElement('canvas'); c.width = c.height = boy;
-    const x = c.getContext('2d'); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(asil, 0, 0, boy, boy);
-    onbellek.set(k, c); return c;
+    if (!onbellek.has(k)) onbellek.set(k, cizN(tur, boy));
+    return onbellek.get(k);
   }
 
   // ── Arayüz piksel ikonları (SVG): emoji yerine. Yıldız geometriden üretilir: dış çizgi koyu altın,
@@ -765,6 +933,21 @@
     });
     return e;
   }
+  /** Kazım'ı ince ızgarada çizer (ox, oy ince piksel; 32x48). Bindirmeler eski koordinatların iki katında, EPX ile. */
+  INCE.set(GOVDE, GOVDE_INCE);
+  function kazimInce(ctx, ox, oy, durum, kare) {
+    let dy = 0;
+    if (durum === 'bekle' && kare % 2) dy = 1;          // nefes: bir ince piksel
+    if (durum === 'sevinc' && kare % 2) dy = -2;        // zıplama
+    const g = tuval(GOVDE_INCE, 'govde-i'), BS = BACAK_SATIR * 2;
+    ctx.drawImage(g, 0, 0, 32, BS, ox, oy + dy, 32, BS);
+    ctx.drawImage(g, 0, BS, 32, 48 - BS, ox, oy + BS + (durum === 'sevinc' ? dy : 0), 32, 48 - BS);
+    const b = (p, k, ek = 0) => ctx.drawImage(tuvalInce(p[2], k), ox + p[0] * 2, oy + p[1] * 2 + ek);
+    if (durum === 'bekle') { b(KAZMA_OMUZ, 'kazma-omuz', dy); b(ELLER_ASAGI, 'eller', dy); }
+    else if (durum === 'kaz') b(KAZI[kare % 4], 'kazi-' + (kare % 4));
+    else if (durum === 'sevinc') b(SEVINC, 'sevinc', dy);
+    else if (durum === 'silk') b(OMUZ_SILK, 'silk');
+  }
   /** Kazım'ı çizer. durum: bekle|kaz|sevinc|silk, kare: sayaç. */
   function kazim(ctx, ox, oy, durum, kare) {
     let dy = 0;
@@ -780,9 +963,11 @@
   }
 
   root.ZibilyonSprite = Object.freeze({
-    PALET, CEVHER, DINAMIT, KIVILCIM, KAFES, KAFES_ON, KAFES2, KAFES_ON2, IKONLAR, GOVDE, KAZI, RAKAM,
-    MERDIVEN, SARKIT, KRISTAL, VAGON, EL_ARABASI, CIM_TUTAM, KULUBE, KULUBE_GUNDUZ, MAKARA, YIGIN, FENER, FOSIL, KEMIK, KULCE, ISCI, isciKare, ikiKat, AMETIST, CICEK,
-    renk, tuval, ciz, kazim, yaz, cevher, svg, YILDIZ, CARPI, KILIT, KIRIK_KAZMA,
+    PALET, CEVHER, DINAMIT, KIVILCIM, KAFES, KAFES_ON, IKONLAR, GOVDE, KAZI, RAKAM,
+    MERDIVEN, SARKIT, KRISTAL, VAGON, EL_ARABASI, CIM_TUTAM, KULUBE, KULUBE_GUNDUZ, MAKARA, YIGIN, FENER, FOSIL, KEMIK, KULCE, ISCI, isciKare, AMETIST, CICEK,
+    renk, tuval, ciz, kazim, yaz, cevher, svg, epx, ince, tuvalInce, dunya, kazimInce, GOVDE_INCE, KAFES_INCE, KAFES_ON_INCE,
+    /** El çizimi ince sürüm kaydı (harita -> 2x harita). */
+    inceKaydet(h, v) { INCE.set(h, v); }, YILDIZ, CARPI, KILIT, KIRIK_KAZMA,
     temaDegisti() { onbellek = new Map(); },
     /** Statik ikon: harita -> data URL (ölçekli, bulanıklık yok). */
     png(harita, olcek = 4) {

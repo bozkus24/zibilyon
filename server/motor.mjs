@@ -37,7 +37,9 @@ function hamleGecerli(m) {
   if (!m || typeof m !== 'object' || Array.isArray(m) || !Number.isInteger(m.s) || m.s < 0 || m.s >= SORU_SAYISI) return false;
   const anahtar = Object.keys(m).sort().join(',');
   if (anahtar === 'pas,s') return m.pas === true;
-  if (anahtar === 's,t') return typeof m.t === 'string' && m.t.length >= 1 && m.t.length <= 60;
+  const metin = typeof m.t === 'string' && m.t.length >= 1 && m.t.length <= 60;
+  if (anahtar === 's,t') return metin;
+  if (anahtar === 'd,s,t') return metin && m.d === true;   // d: "Cevap düzeltme" ayarı kapalı, yakın yazım öneri sorulmadan kabul edilir
   return false;
 }
 
@@ -56,8 +58,8 @@ export function play(session, data) {
     const n = normalize(m.t);
     // Yazılan cevabın kendisiyle birebir aynı değilse (kısaltma, ek, takma ad, yazım hatası) kendiliğinden kabul edilmez:
     // önce "bunu mu demek istedin?" önerisi gider ve öneri kutuya gelir. Oyuncu öneriyi gönderirse birebir eşleşir;
-    // kendi yazımında ısrar edip aynısını yeniden gönderirse kabul edilir.
-    if (r.tur === 'kabul' && !birebir(m.t, soru.cevaplar[r.i].ad)) {
+    // kendi yazımında ısrar edip aynısını yeniden gönderirse kabul edilir. Oyuncu "Cevap düzeltme"yi kapattıysa (m.d) öneri sorulmaz.
+    if (r.tur === 'kabul' && !m.d && !birebir(m.t, soru.cevaplar[r.i].ad)) {
       const onceki = d.denemeler[d.denemeler.length - 1];
       if (!(onceki && onceki.tur === 'oneri' && normalize(onceki.t) === n)) {
         const ad = soru.cevaplar[r.i].ad;

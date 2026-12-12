@@ -117,16 +117,16 @@ test('tarih sınırı: yarın açılmaz, başlangıç öncesi yok, arşiv çalı
   assert.throws(() => svc({action: 'resume', token: seal(sahte, key)}), /PUZZLE_UNAVAILABLE/);
 });
 
-test('HTTP: GET, JSON dışı, yabancı origin, bozuk ve büyük gövde reddedilir; izinli origin geçer', async () => {
+test('HTTP: GET, JSON dışı, yabancı origin, bozuk ve büyük gövde reddedilir; aynı kaynak geçer', async () => {
   const req = (body, h = {}) => new Request('http://localhost/api/game', {method: 'POST', headers: {'Content-Type': 'application/json', ...h}, body});
   for (const [r, code] of [[new Request('http://localhost/api/game'), 405], [req('{}', {'Content-Type': 'text/plain'}), 415],
     [req('{}', {origin: 'https://evil.example'}), 403], [req('{'), 400], [req('x'.repeat(40000)), 413]])
     assert.equal((await httpHandler(r, svc)).status, code);
-  const ok = await httpHandler(req(JSON.stringify({action: 'start', game: 'zibilyon'}), {origin: 'https://trpuzzle-zibilyon.netlify.app'}), svc);
+  const ok = await httpHandler(req(JSON.stringify({action: 'start', game: 'zibilyon'}), {origin: 'http://localhost', 'sec-fetch-site': 'same-origin'}), svc);
   assert.equal(ok.status, 200); assert.equal(ok.headers.get('cache-control'), 'no-store');
-  // trpuzzle.com/zibilyon/ proxy'si: tarayıcı aynı kaynak sanır, Origin trpuzzle.com gelir
-  const tp = await httpHandler(req(JSON.stringify({action: 'start', game: 'zibilyon'}), {origin: 'https://trpuzzle.com', 'sec-fetch-site': 'same-origin'}), svc);
-  assert.equal(tp.status, 200);
+  // oyun artık başka bir sitenin altında sunulmuyor: eski proxy adresleri de yabancı sayılır
+  for (const origin of ['https://trpuzzle.com', 'https://trpuzzle-zibilyon.netlify.app'])
+    assert.equal((await httpHandler(req(JSON.stringify({action: 'start', game: 'zibilyon'}), {origin}), svc)).status, 403);
   assert.equal((await httpHandler(req(JSON.stringify({action: 'start', game: 'harfle'})), svc)).status, 400);
 });
 
@@ -165,6 +165,15 @@ test('öneri: birebir olmayan her eşleşme önce sorulur; ısrar edilirse kabul
   s = move(s, {s: 1, t: 'ÇİLEK'}); assert.equal(s.view.sorular[1].cevap.ad, 'çilek');
   s = move(s, {s: 2, t: 'Trabzon Hurmasi'}); assert.equal(s.view.sorular[2].cevap.ad, 'trabzon hurması');   // yalnız ı/i farkı: doğrudan
   s = move(s, {s: 3, t: 'agackavunu'}); assert.equal(s.view.sorular[3].cevap.ad, 'ağaç kavunu');          // boşluk + ASCII: doğrudan
+});
+
+test('cevap düzeltme kapalı (d): yakın yazım öneri sorulmadan kabul edilir; d yalnız true olabilir', () => {
+  let s = start();
+  s = move(s, {s: 0, t: 'mandalna', d: true}); assert.equal(s.view.sorular[0].cevap.ad, 'mandalina');
+  assert.equal(s.view.sorular[0].denemeler.length, 1); assert.equal(s.view.sorular[0].denemeler[0].tur, 'kabul');
+  s = move(s, {s: 1, t: 'cilekler', d: true}); assert.equal(s.view.sorular[1].cevap.ad, 'çilek');
+  s = move(s, {s: 2, t: 'yokboylebirmeyve', d: true}); assert.equal(s.view.sorular[2].durum, 'oyunda');   // listede yoksa yine kabul yok
+  assert.throws(() => play({date: '2026-11-08', mode: 'daily', moves: [{s: 0, t: 'elma', d: false}]}, data));
 });
 
 test('eski şemalı katalog (Toprak katmanlı) bir basamak kaydırılarak okunur', () => {

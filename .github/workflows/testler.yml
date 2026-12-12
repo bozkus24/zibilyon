@@ -1,0 +1,48 @@
+# Her push ve PR'da testleri çalıştırır. Sır gerekmez: testler kendi rastgele anahtarlarını üretir.
+name: testler
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: testler-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  testler:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+          cache: pip
+          cache-dependency-path: tools/veri/requirements.txt
+
+      - name: Python bağımlılıkları
+        run: pip install -r tools/veri/requirements.txt
+
+      - name: Node testleri (oyun, sunucu, eşleştirme, yayın paketi)
+        run: node --test tests/*.test.mjs
+
+      - name: Veri hattı testleri
+        run: python -m pytest -q tools/veri/testler
+
+      - name: Üretilen sayfalar güncel mi
+        run: |
+          python tools/sayfa_uret.py
+          git diff --exit-code -- index.html 404.html hakkinda.html gizlilik.html || {
+            echo "::error::üretilen bir sayfa elle düzenlenmiş veya tools/sayfa_uret.py çalıştırılmamış"
+            exit 1
+          }
+
