@@ -2,7 +2,7 @@
    sunucu yalnız biten sorunun cevabını ve açıklamasını döner. Süre istemcide tutulur. */
 (function () {
   'use strict';
-  const BASLANGIC = '2026-12-07';      // Zibilyon #1 = açılış günü (sunucu kataloğunun baslangic'iyle AYNI olmalı)
+  const BASLANGIC = '2026-12-11';      // Zibilyon #1 = açılış günü (sunucu kataloğunun baslangic'iyle AYNI olmalı)
   // Arayüzün piksel boyu: ikonlar, cevherler ve piksel yazı çizgileri 2 CSS pikseli; grafik ve fitil geniş ekranda 3.
   // Sahne kendi tam sayı ölçeğiyle (telefonda ~3, masaüstünde ~5) çizilir; logo ve büyük skor o ölçeği izler.
   const UI_PX = 2, grafikPx = () => innerWidth >= 700 ? 3 : 2;

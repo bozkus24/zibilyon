@@ -85,4 +85,4 @@ Anahtar repoya girmez. Kaybolursa katalog da yedek de açılamaz.
 
 1. Bu repo için bir Netlify sitesi oluşturulur (ad serbest).
 2. Ortam değişkeni `TRPUZZLE_SERVER_KEY` eklenir (`.env` içindeki değer).
-3. Kataloğun başlangıç tarihi (`takvim.json` → şu an 2026-12-01) ile `game.js` içindeki `BASLANGIC` aynı olmalıdır.
+3. Kataloğun başlangıç tarihi (`takvim.json` → şu an 2026-12-11) ile `game.js` içindeki `BASLANGIC` aynı olmalıdır.
