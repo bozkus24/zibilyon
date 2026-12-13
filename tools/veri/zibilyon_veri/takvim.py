@@ -86,3 +86,36 @@ def takvim(h, sorular: list[dict], baslangic: str = "2026-12-01", gun_sayisi: in
                        "zorluk_ortalama": round(sum(x for x in z if x is not None) / max(1, sum(x is not None for x in z)), 3)})
     h._yaz("cikti/takvim.json", {"baslangic": baslangic, "gunler": gunler, "ihlaller": ihlal})
     return json.dumps({"gun": len(gunler), "ihlal": ihlal[:20]}, ensure_ascii=False, indent=1)
+
+
+def gun_ekle(h, tarih: str, idler: list[str]) -> list[str]:
+    """Takvime bir gün ekler (ya da aynı günü yeniden yazar). Sunucu günleri başlangıçtan boşluksuz sırayla
+    okuduğu için yeni gün son günün ertesi olmalıdır. Kurallar uyarı olarak döner; engel yalnız yapısal hatadır."""
+    dt.date.fromisoformat(tarih)
+    if len(idler) != GUNLUK or len(set(idler)) != GUNLUK:
+        raise SystemExit(f"Günde {GUNLUK} farklı soru gerekir ({len(set(idler))} verildi).")
+    kat = h._json("cikti/katalog.json") or {"sorular": {}}
+    eksik = [i for i in idler if i not in kat["sorular"]]
+    if eksik:
+        raise SystemExit(f"Katalogda olmayan soru: {', '.join(eksik)}")
+    t = h._json("cikti/takvim.json") or {"baslangic": tarih, "gunler": [], "ihlaller": []}
+    mevcut = next((g for g in t["gunler"] if g["tarih"] == tarih), None)
+    if mevcut:
+        mevcut["sorular"] = list(idler)
+    else:
+        son = t["gunler"][-1]["tarih"] if t["gunler"] else None
+        beklenen = (dt.date.fromisoformat(son) + dt.timedelta(days=1)).isoformat() if son else t["baslangic"]
+        if tarih != beklenen:
+            raise SystemExit(f"Takvim boşluksuz olmalı: sıradaki gün {beklenen}, verilen {tarih}.")
+        t["gunler"].append({"tarih": tarih, "sorular": list(idler)})
+    uyari = []
+    for g in t["gunler"]:
+        if g["tarih"] != tarih:
+            tekrar = sorted(set(g["sorular"]) & set(idler))
+            if tekrar:
+                uyari.append(f"{g['tarih']} gününde de kullanılmış: {', '.join(tekrar)}")
+    tipler = [kat["sorular"][i]["tip"] for i in idler]
+    if tipler.count("cins") < 2 or tipler.count("ozel") < 2 or tipler.count("kapali") > 1:
+        uyari.append(f"tip karışımı kuralı dışında (>= 2 cins, >= 2 özel, <= 1 kapalı): {tipler}")
+    h._yaz("cikti/takvim.json", t)
+    return uyari

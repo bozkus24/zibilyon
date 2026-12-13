@@ -32,6 +32,29 @@ python -m zibilyon_veri takvim
 node ../catalog.mjs encrypt              # .env içindeki TRPUZZLE_SERVER_KEY ile
 ```
 
+### Hızlı gün akışı (önerilen)
+
+```bash
+cd tools/veri
+python -m zibilyon_veri pv12 <id...> &        # görüntülenme önbelleği arkada dolsun (hız sınırı beklemesi işi durdurmaz)
+python -m zibilyon_veri gun 2026-12-14 <7 soru-id>
+```
+
+`gun` sırayla topla, sinyal, harman, rapor ve katalog adımlarını çalıştırır. Ardından günü takvime ekler,
+kataloğu şifreler, doğrular ve yedekler. En sonda her soru için birkaç satırlık özet basar: cevap ve katman
+sayıları, ilk 10 cevap ve karar bekleyen uyarılar. Uyarılar şunlardır: Elmas onayı, belirsiz anahtar,
+uyuşmayan LLM koşuları ve "Zibilyonda bir" önerisi.
+
+- Katalog birleşir: verilen sorular yenilenir, geçmiş günlerin soruları korunur.
+  `katalog --sifirla` kataloğu yalnız verilen sorulardan baştan kurar.
+- Takvim boşluksuzdur: yeni gün son günün ertesi olmalıdır. Aynı gün yeniden yazılabilir.
+- `--toplamadan` aday toplamayı atlar. Takma ad, red listesi, override ya da LLM koşusu düzeltildikten
+  sonra yeniden çalıştırma ağ beklemeden saniyeler sürer.
+- `--sifresiz` yalnız denemede kullanılır (şifreleme ve yedek atlanır).
+- Wikidata bir sorguda iki kez zaman aşımına (HTTP 500/504) düşerse hat bekleyip durmaz, hemen hata verir.
+  Bu durumda sorgu daraltılır.
+- Yeni soru şablonu: `sorular_ornek/sablon.yaml`. `editor_ekle` alanındaki cevaplar editör adayı olarak havuza girer.
+
 Aşamalar tek tek de çalışır: `topla`, `istem`, `sinyal`, `harman`, `rapor`, `katalog`,
 `anket`, `kalibre`, `takvim`, `pv60` (görüntülenme ön belleği), `pv12` (12 aylık REST ön belleği).
 `--tazele` önbelleği yok sayar.
@@ -56,7 +79,7 @@ Aşamalar tek tek de çalışır: `topla`, `istem`, `sinyal`, `harman`, `rapor`,
    - `S_frek`: `wordfreq.zipf_frequency(ad, 'tr')`. Eş seslilerde kullanılmaz; çok kelimeli adlarda güveni düşüktür.
    - `S_goruntu`: trwiki görüntülenmesi, `log10(1 + min(ortalama, medyan))`.
    - `S_dil`: sitelink sayısı.
-   - `S_llm`: 3 koşunun medyanı.
+   - `S_llm`: 1-3 koşunun medyanı.
    - `S_anket`: varsa gerçek anket verisi.
 3. **Harman.** Her sinyal soru içinde yüzdelik sıraya çevrilir. Ağırlıklar soru tipine göredir;
    eksik sinyalde kalan ağırlıklar yeniden ölçeklenir. Anket verisi varsa
@@ -73,7 +96,12 @@ Aşamalar tek tek de çalışır: `topla`, `istem`, `sinyal`, `harman`, `rapor`,
 ## S_llm protokolü
 
 `istem` komutu her soru için 3 farklı ifade ve 3 farklı karıştırılmış sırayla istem üretir
-(`ham/llm/<id>.istem.<k>.txt`). Yanıtlar `ham/llm/<id>.yanit.<k>.json` dosyasına
+(`ham/llm/<id>.istem.<k>.txt`).
+
+**Hızlı yol.** Verisi güçlü sorularda tek koşu (`yanit.0`) yeterlidir. Verisi güçlü soru: Wikidata havuzu ve
+görüntülenme sinyali olan soru. Yanıt yalnız en olası ~50 cevaba pay verir. Listede olmayan cevaplar 0 sayılır
+ve aralarındaki sırayı veri sinyalleri belirler. `gun` özeti, adayların yarısından çoğu yalnız LLM kaynaklıysa
+ve 3'ten az koşu varsa uyarır. Bu sorularda sıralama büyük ölçüde LLM'e dayandığı için 3 koşu yapılır. Yanıtlar `ham/llm/<id>.yanit.<k>.json` dosyasına
 `{"cevaplar": {ad: kişi}, "diger": kalan}` biçiminde yazılır. Toplamı 100'ü aşan koşu orantılı
 küçültülür ve ölçek kaydedilir. Bir adayın koşular arası farkı 10'u aşarsa ya da bir koşuda 0, başka bir
 koşuda 5 veya üzerindeyse aday `kararsiz` işaretlenir. LLM çıktıları yalnız `llm` etiketli sinyal ve aday

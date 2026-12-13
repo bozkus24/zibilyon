@@ -50,8 +50,11 @@ _son_istek = {"t": 0.0}
 
 
 def _getir(url: str, params: dict | None = None, accept: str = "application/json", bekle: float = 1.0, deneme_sayisi: int = 6):
-    """Kibar GET: istekler arası bekleme, 429/5xx'te Retry-After ile geri çekilme."""
+    """Kibar GET: istekler arası bekleme, 429/5xx'te Retry-After ile geri çekilme.
+    500/504 (sorgu zaman aşımı) yalnız bir kez yeniden denenir: ağır bir SPARQL sorgusu sunucuda her seferinde
+    yine ~60 sn'de düşer; altı deneme dakikalarca bekletir. Hızlı düşmek, sorguyu daraltmayı erkene alır."""
     son = "?"
+    zaman_asimi = 0
     for deneme in range(deneme_sayisi):
         fark = time.time() - _son_istek["t"]
         if fark < bekle:
@@ -66,6 +69,10 @@ def _getir(url: str, params: dict | None = None, accept: str = "application/json
             continue
         if r.status_code == 404:
             return None
+        if r.status_code in (500, 504):
+            zaman_asimi += 1
+            if zaman_asimi >= 2:
+                raise AgHatasi(f"{urllib.parse.urlparse(url).hostname}: HTTP {r.status_code} iki kez (sorgu zaman aşımı; sorguyu daralt)")
         if r.status_code in (429, 500, 502, 503, 504):
             son = str(r.status_code)
             time.sleep(min(60, float(r.headers.get("Retry-After") or 2 ** min(deneme + 1, 5))))
