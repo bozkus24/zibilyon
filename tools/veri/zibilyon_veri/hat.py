@@ -135,6 +135,7 @@ class Hat:
             for r in csv.DictReader(p.open()):
                 if r.get("id") == sid:
                     editor.append(r)
+        editor += [{"ad": ad} for ad in s.get("editor_ekle", []) or []]   # soru dosyasındaki editör cevapları (şablon)
         cozulecek = []
         for kaynak, adlar in [("llm", llm_adlar), ("editor", [r["ad"] for r in editor])]:
             for ad in adlar:
@@ -349,7 +350,9 @@ class Hat:
         # önbellekte varsa o; yoksa hepsi için 60 günlük Action API verisi.
         basliklar = [a["baslik"] for a in havuz["adaylar"] if a.get("baslik")]
         on12 = {b: K.goruntulenme_onbellekte(self.kok, b, PV_BAS, PV_BIT) for b in basliklar}
-        if basliklar and all(v is not None for v in on12.values()):
+        if "goruntu" in s.get("sinyal_haric", []):   # kullanılmayacak sinyal için hız sınırlı API'ye gidilmez
+            pv_kaynak, havuz["goruntu_kaynagi"] = {}, "kullanılmadı (sinyal_haric)"
+        elif basliklar and all(v is not None for v in on12.values()):
             pv_kaynak, havuz["goruntu_kaynagi"] = on12, f"REST 12 ay ({PV_BAS[:6]}-{PV_BIT[:6]})"
         else:
             pv_kaynak = K.goruntulenme_60g(self.kok, basliklar, tazele)
@@ -372,11 +375,11 @@ class Hat:
                     sig["goruntu"] = math.log10(1 + min(pv["ortalama"], pv["medyan"]))
             if a.get("dil"):
                 sig["dil"] = float(a["dil"])
-            if len(kosular) == LLM_KOSU:
+            if kosular:   # 1-3 koşu: medyan. Kararsızlık yalnız birden çok koşu varken ölçülebilir.
                 v = [ks.get(a["n"], 0.0) for ks in kosular]
                 sig["llm"] = medyan(v)
                 a["llm_kosular"] = v
-                a["kararsiz"] = (max(v) - min(v) >= 10) or (min(v) == 0 and max(v) >= 5)
+                a["kararsiz"] = len(v) > 1 and ((max(v) - min(v) >= 10) or (min(v) == 0 and max(v) >= 5))
             if anket and a["n"] in anket["p"]:
                 sig["anket"] = anket["p"][a["n"]]
             for kod in s.get("sinyal_haric", []):  # soru tanımında güvenilmez ilan edilen sinyaller
@@ -522,9 +525,14 @@ class Hat:
                 a["katman"] = None; a["silindi"] = True; a["birlesti"] = hedef["ad"]
 
     # ── 5. katalog (sunucu) ──
-    def katalog(self, sorular: list[dict]) -> dict:
+    def katalog(self, sorular: list[dict], birlestir: bool = True) -> dict:
+        """birlestir: mevcut katalogdaki öteki sorular korunur, yalnız verilen sorular yenilenir
+        (geçmiş günlerin soruları her seferinde yeniden üretilmek zorunda kalmaz)."""
         sozluk = {katla(normalize(w)) for w in K.sozluk()}
         kat = {"surum": 1, "sorular": {}, "rapor": {}}
+        if birlestir:
+            eski = self._json("cikti/katalog.json") or {}
+            kat["sorular"].update(eski.get("sorular", {})); kat["rapor"].update(eski.get("rapor", {}))
         for s in sorular:
             veri = self._json(f"cikti/{s['id']}.json")
             if not veri:

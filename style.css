@@ -174,6 +174,9 @@ html:has(#oyun.tam) .sonuc-koseler,html.oyunda:not(.giris-acik) .sonuc-koseler,h
 .ilerleme{display:inline-flex;gap:4px;align-self:center}
 .ilerleme i{width:12px;height:12px;border:2px solid var(--px-ui-cizgi);background:var(--px-ui-zemin)}
 .ilerleme i[class^="k-"]{background:currentColor;border-color:var(--px-siyah)}
+/* Kare rengi cevherin gövde rengidir (sonuç ekranındaki ikonlarla aynı): Elmas ile Gümüş'ün en açık tonları neredeyse beyaz, ayırt edilmiyordu */
+.ilerleme i.k-komur{background:var(--px-komur-3)}.ilerleme i.k-demir{background:var(--px-demir-3)}.ilerleme i.k-gumus{background:var(--px-gumus-2)}
+.ilerleme i.k-altin{background:var(--px-altin-2)}.ilerleme i.k-elmas{background:var(--px-elmas-2)}.ilerleme i.k-zibilyon{background:var(--px-zumrut-3)}
 .ilerleme i.bos{background:var(--px-kaya-1);border-color:var(--px-ui-cizgi)}
 .ilerleme i.simdi{border-color:var(--px-ui-vurgu);animation:yanip 1s steps(2) infinite}
 @keyframes yanip{50%{background:var(--px-ui-vurgu)}}

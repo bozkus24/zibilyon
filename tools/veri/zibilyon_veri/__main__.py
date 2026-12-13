@@ -11,8 +11,14 @@ Komutlar:
   kalibre   Anketle ağırlık kalibrasyonu (>= 30 soru)
   takvim    Günlük 7'li setler ve kural ihlalleri
   hepsi     topla+sinyal+harman+rapor+katalog
+  gun       TEK KOMUTTA GÜN: gun <tarih> <7 soru-id>  -> hepsi + takvime ekle + şifrele + doğrula + yedekle,
+            sonunda kısa özet (her sorunun ilk cevapları, katman sayıları, uyarılar).
+            --toplamadan: aday toplamayı atla (takma ad / red listesi / LLM koşusu düzeltmesinden sonra)
+
+Katalog varsayılan olarak birleşir: verilen sorular yenilenir, katalogdaki öteki sorular korunur
+(--sifirla ile yalnız verilen sorulardan baştan kurulur).
 """
-import argparse, os, sys
+import argparse, os, subprocess, sys
 from pathlib import Path
 from .hat import Hat
 
@@ -25,11 +31,22 @@ def main(argv=None):
     ap.add_argument("komut")
     ap.add_argument("idler", nargs="*")
     ap.add_argument("--tazele", action="store_true", help="önbelleği yok say, yeniden indir")
+    ap.add_argument("--sifirla", action="store_true", help="katalogu yalnız verilen sorulardan baştan kur")
+    ap.add_argument("--sifresiz", action="store_true", help="gun: şifreleme ve yedeği atla")
+    ap.add_argument("--toplamadan", action="store_true", help="gun: aday toplamayı atla, eldeki havuzu kullan (düzeltme sonrası hızlı yeniden çalıştırma)")
     a = ap.parse_args(argv)
     h = Hat(kok())
+    tarih = None
+    if a.komut == "gun":
+        if len(a.idler) < 2:
+            raise SystemExit("Kullanım: gun <tarih> <soru-id> ...")
+        tarih, a.idler = a.idler[0], a.idler[1:]
+        bilinen = {s["id"] for s in h.sorular()}
+        if set(a.idler) - bilinen:
+            raise SystemExit(f"sorular/ altında olmayan soru: {', '.join(sorted(set(a.idler) - bilinen))}")
     sorular = [s for s in h.sorular() if not a.idler or s["id"] in a.idler]
-    k = a.komut
-    if k in ("topla", "hepsi"):
+    k = "hepsi" if a.komut == "gun" else a.komut
+    if k in ("topla", "hepsi") and not (a.komut == "gun" and a.toplamadan):
         for s in sorular:
             r = h.topla(s, a.tazele); print(f"{s['id']}: {len(r['adaylar'])} aday, {len(r['elenen'])} elenen, {len(r['etiketsiz'])} etiketsiz")
     if k == "istem":
@@ -37,16 +54,29 @@ def main(argv=None):
             print(*h.llm_istem(s), sep="\n")
     if k in ("sinyal", "hepsi"):
         for s in sorular:
-            r = h.sinyal(s, a.tazele); print(f"{s['id']}: sinyal tamam, LLM koşu {r['llm_kosu']}/3", *r["llm_uyari"])
+            r = h.sinyal(s, a.tazele)
+            print(f"{s['id']}: sinyal tamam, LLM koşu {r['llm_kosu']}/3", *([] if a.komut == "gun" else r["llm_uyari"]))   # gun: uyarılar özette
     if k in ("harman", "hepsi"):
         for s in sorular:
             h.harmanla(s)
     if k in ("rapor", "hepsi"):
         from .rapor import rapor
-        print(rapor(h, sorular))
+        r = rapor(h, sorular)
+        if a.komut != "gun": print(r)
     if k in ("katalog", "hepsi"):
-        r = h.katalog(sorular)["rapor"]
-        for i, v in r.items(): print(i, v)
+        r = h.katalog(sorular, birlestir=not a.sifirla)["rapor"]
+        if a.komut != "gun":
+            for i, v in r.items(): print(i, v)
+    if a.komut == "gun":
+        from .takvim import gun_ekle
+        from .ozet import ozet
+        uyari = gun_ekle(h, tarih, a.idler)
+        print(ozet(h, sorular, a.idler))
+        for u in uyari: print("TAKVİM UYARISI:", u)
+        if not a.sifresiz:
+            repo = Path(__file__).resolve().parents[3]
+            for komut in (["node", "tools/catalog.mjs", "encrypt"], ["node", "tools/catalog.mjs", "dogrula"], ["node", "tools/ozel.mjs", "yedekle"]):
+                subprocess.run(komut, cwd=repo, check=True)
     if k == "anket":
         from .anket import ice_aktar
         for s in sorular: print(ice_aktar(h, s))

@@ -1,0 +1,12 @@
+# Yeni soru şablonu: bunu doldurup gönder (gerçek dosya .server-private/zibilyon/sorular/<id>.yaml olur).
+# Yalnız ilk dört alan zorunlu; gerisi kapsamı netleştirir ve hazırlığı hızlandırır.
+id: p5-ornek                  # kısa ve tekil: <hafta>-<konu>
+metin: "Bir ... söyle"
+tip: cins                     # cins (elma, kedi) | ozel (kişi, yer, marka) | kapali (sayılabilir küme: il, ülke, element)
+kapsam_notu: "Ne sayılır, ne sayılmaz (ör. markalar sayılmaz, yöresel adlar sayılır)."
+red_listesi: []               # yakın ama kabul edilmeyecekler (ör. peynir sorusunda 'yoğurt')
+editor_ekle: []               # aklına gelen ilk ~10 cevap; havuzda yoksa eklenir
+takma: {}                     # biliniyorsa: kanonik ad -> [başka yazılışlar]  (ör. "beyaz peynir": ["beyaz"])
+kategori: genel               # aynı kategori 45 gün içinde tekrar etmez
+# Hız notu: "bir ülke / il / element / gezegen" gibi Wikidata'dan çıkan kapalı sorular dakikalar sürer;
+# "bir yarışma programı / uygulama" gibi açık uçlu sorular elle liste ister, haftada 1-2 tane yeter.

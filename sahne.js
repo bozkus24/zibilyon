@@ -9,6 +9,29 @@ window.ZibilyonSahne = function ({$, S, Ses, az, sayi, G, KAT, PUAN, CEVHER_PUAN
   const OLCEK_M = 1;                                          // 1 metre kaç dünya pikseli (masaüstünde ~5 ekran pikseli)
   const yDunya = d => YUZEY + Math.round(d * OLCEK_M);        // 7000 m -> 7000 px: her soruda birkaç ekran boyu iniş
   const DUNYA_H = yDunya(MAX_DERINLIK) + 70;
+  // Dünya ve parıltı tuvalleri ~14 000 ince piksel boyundadır. Birçok telefonun ekran kartı tek dokuda 4096-8192
+  // pikselden uzununu tutamaz; o zaman tarayıcı tuvali işlemciye bırakır ve her kare yavaşlar. Üretim bitince
+  // tuval DILIM boyunda parçalara bölünür, çizim yalnız görünen parçalardan yapılır (görüntü birebir aynı).
+  const DILIM = 2048;
+  /** Üretimin (generator) parçası: her dilimden sonra yield eder, arkadaki üretimde ana iş parçacığı kilitlenmez. */
+  function* dilimle(c, k) {
+    k.width = c.width; k.height = c.height; k.dilim = [];
+    for (let y = 0; y < c.height; y += DILIM) {
+      const t = document.createElement('canvas'); t.width = c.width; t.height = Math.min(DILIM, c.height - y);
+      t.getContext('2d').drawImage(c, 0, y, c.width, t.height, 0, 0, c.width, t.height); k.dilim.push(t);
+      yield;
+    }
+    c.width = c.height = 0;   // büyük tuvalin belleği hemen bırakılır
+  }
+  /** drawImage(k, 0, sy, sw, sh, dx, dy, dw, dh) ile aynı: kaynak aralığı (ince piksel) dilimlere bölünerek çizilir. */
+  function kesitCiz(x, k, sy, sh, dx, dy, dw, dh) {
+    const son = sy + sh, olcek = dh / sh;
+    for (let a = sy; a < son;) {
+      const i = Math.floor(a / DILIM), t = k.dilim[i]; if (!t) break;
+      const ty = a - i * DILIM, h = Math.min(son - a, t.height - ty);
+      x.drawImage(t, 0, ty, k.width, h, dx, dy + (a - sy) * olcek, dw, h * olcek); a += h;
+    }
+  }
   function bant(d) {
     if (d < 0) return 'gok'; if (d < 400) return 'toprak'; if (d < 1200) return 'kaya'; if (d < 2400) return 'komur';
     if (d < 3600) return 'demir'; if (d < 4800) return 'gumus'; if (d < 6000) return 'altin'; if (d < MAX_DERINLIK) return 'elmas'; return 'magma';
@@ -405,7 +428,8 @@ window.ZibilyonSahne = function ({$, S, Ses, az, sayi, G, KAT, PUAN, CEVHER_PUAN
 
       yield;
       pirilti.sort((a, b) => a[1] - b[1]);
-      this.dunya = d; this.parilti = pl; this.pirilti = pirilti; this.isiklar = isiklar; this.isciler = isciler; this.gokYap(); this.cetvelKur(); this.ciz();
+      const dunya = {}, parilti = {}; yield* dilimle(d, dunya); yield* dilimle(pl, parilti);
+      this.dunya = dunya; this.parilti = parilti; this.pirilti = pirilti; this.isiklar = isiklar; this.isciler = isciler; this.gokYap(); this.cetvelKur(); this.ciz();
     }
     // kafes 32 piksel; tabanı derinlik çizgisinde. Yüzeyde 4 piksel aşağıda, kuyunun ağzına oturur (çimin üstünde durmaz);
     // fark ilk 20 m'de yumuşakça kapanır, derinde taban yine çizgidedir.
@@ -822,10 +846,10 @@ window.ZibilyonSahne = function ({$, S, Ses, az, sayi, G, KAT, PUAN, CEVHER_PUAN
       if (this.arka && satir - oy > this.dunya.height / R - 8) { this.tamamla(); return; }   // arkadaki üretim bitmeden derine inildi: hemen bitir (sonunda ciz çağrılır)
       this.gokCiz(x, oy);
       const y0 = Math.max(0, -oy), hy = Math.max(0, Math.min(this.dunya.height / R - y0, satir - Math.max(0, oy)));
-      if (hy) x.drawImage(this.dunya, 0, y0 * R, this.DW * R, hy * R, ox, Math.max(0, oy), this.DW, hy);
+      if (hy) kesitCiz(x, this.dunya, y0 * R, hy * R, ox, Math.max(0, oy), this.DW, hy);
       if (hy && this.hiz > 2) {           // hareket bulanıklığı: dünya hızla yukarı akarken arkasında silik izler
         const adim = Math.max(1, Math.min(6, Math.round(this.hiz * .7))), n = this.hiz > 3.5 ? 3 : 2;
-        x.save(); for (let i = 1; i <= n; i++) { x.globalAlpha = .2 / i; x.drawImage(this.dunya, 0, y0 * R, this.DW * R, hy * R, ox, Math.max(0, oy) + adim * i, this.DW, hy); } x.restore();
+        x.save(); for (let i = 1; i <= n; i++) { x.globalAlpha = .2 / i; kesitCiz(x, this.dunya, y0 * R, hy * R, ox, Math.max(0, oy) + adim * i, this.DW, hy); } x.restore();
       }
       const alt = Math.max(0, oy) + hy; if (alt < satir) { x.fillStyle = S.renk('magma-1'); x.fillRect(0, alt, sutun, satir - alt); }
       this.dumanCiz(x, ox, oy);
@@ -902,7 +926,7 @@ window.ZibilyonSahne = function ({$, S, Ses, az, sayi, G, KAT, PUAN, CEVHER_PUAN
       // ── Işıldayan damarlar ve magma karanlığın üstünden sızar ──
       if (hy && kar > .05 && this.parilti) {
         x.save(); x.globalCompositeOperation = 'lighter'; x.globalAlpha = .38 + .14 * (this.kare % 2);
-        x.drawImage(this.parilti, 0, y0 * R, this.DW * R, hy * R, ox, Math.max(0, oy), this.DW, hy);
+        kesitCiz(x, this.parilti, y0 * R, hy * R, ox, Math.max(0, oy), this.DW, hy);
         x.restore();
       }
       if (hy && kar > .05) this.piriltiCiz(x, ox, oy);

@@ -40,7 +40,9 @@ Gizlilik bilgisi `gizlilik.html` sayfasında (menüde kısa not ve bağlantı); 
   `motor.mjs`, `service.mjs`, `crypto.mjs`. İstemci: `api.js`.
 - `tools/geri_bildirim.mjs`: oyuncu puanları, notları ve soru fikirlerini okur (yalnız okuma). Canlı için `.env`'de
   `NETLIFY_SITE_ID` + `NETLIFY_AUTH_TOKEN`; yerelde `--onizleme PORT` (önizlemenin `/__depo` ucu, yayına girmez).
-- `tools/veri/`: veri hattı. Ayrıntılar `tools/veri/README.md` dosyasında.
+- `tools/veri/`: veri hattı. Ayrıntılar `tools/veri/README.md` dosyasında. Yeni gün tek komut:
+  `python -m zibilyon_veri gun <tarih> <7 soru-id>` (hepsi + takvim + şifreleme + kısa özet; büyük çıktıları okumaya gerek yok).
+  Kullanıcının soru şablonu `tools/veri/sorular_ornek/sablon.yaml`.
 
 ## Doğrulama
 - `node --test tests/*.test.mjs` ve `pytest tools/veri/testler`. GitHub Actions (`.github/workflows/testler.yml`)

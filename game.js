@@ -178,7 +178,7 @@
     el.replaceChildren();
     v.sorular.forEach((q, i) => {
       const p = document.createElement('i');
-      p.className = q.cevap ? 'k-' + q.cevap.katman : q.durum === 'sure' ? 'bos' : i === v.aktif ? 'simdi' : '';
+      p.className = q.cevap ? 'k-' + (q.cevap.cevher ? 'zibilyon' : q.cevap.katman) : q.durum === 'sure' ? 'bos' : i === v.aktif ? 'simdi' : '';
       el.append(p);
     });
     el.setAttribute('aria-label', bitenSayisi(v) + ' / ' + SORU + ' soru bitti');
@@ -352,7 +352,7 @@
   function etiketGizle() { $('kazi-etiket').hidden = true; }
   /** Son soru bitince: kısa bir not, kafes yüzeye çıkar; sonuç ekranı orada kendiliğinden açılır. */
   async function yuzeyeCik(q) {
-    toast((q && q.cevap ? KAT[q.cevap.katman] + ' · +' + sayi(q.cevap.puan * 10) + ' m' : 'Boş kazı · 0 m') + ' · kazı bitti!');
+    toast((q && q.cevap ? (q.cevap.cevher ? 'Zümrüt' : KAT[q.cevap.katman]) + ' · +' + sayi(q.cevap.puan * 10) + ' m' : 'Boş kazı · 0 m') + ' · kazı bitti!');
     sahne.kademeKapat();
     if (az.matches) return;
     await bekle(700); sahne.durum = 'sevinc';
@@ -445,6 +445,7 @@
         if (kayit.puanim || puanGonderiliyor) return;
         const ilk = secilenPuan === null; secilenPuan = i; kapanisKur(); Ses.dugme();
         if (ilk && matchMedia('(pointer: fine)').matches) $('puan-not').focus({preventScroll: true});   // dokunmatikte klavye kendiliğinden açılmasın
+        if (ilk) $('puan-not-form').scrollIntoView({block: 'nearest', behavior: az.matches ? 'auto' : 'smooth'});   // not alanı ve GÖNDER kaydırmadan görünsün
       });
       p.append(b);
     }
@@ -596,7 +597,7 @@
     for (const q of v.sorular) {
       const li = document.createElement('li'), d = document.createElement('details'), sm = document.createElement('summary');
       const a = q.aciklama || {}, cevher = a.cevher;
-      sm.className = 'd-kutu' + (q.cevap ? ' k-' + q.cevap.katman : ' bos');
+      sm.className = 'd-kutu' + (q.cevap ? ' k-' + (q.cevap.cevher ? 'zibilyon' : q.cevap.katman) : ' bos');
       const bos = ogeYap('span', 'd-bos'); bos.append(S.svg(S.KIRIK_KAZMA, 2, 'kirik-kazma'));   // boş kazı: kırık kazma
       sm.append(ogeYap('span', 'd-no', String(q.s + 1)), q.cevap ? cevherTuval(q.cevap.cevher ? 'zumrut' : q.cevap.katman, 1.5) : bos);
       const orta = ogeYap('span', 'd-orta');
