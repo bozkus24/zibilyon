@@ -690,8 +690,13 @@
       '....SSS....', '.S..SSS..S.', '.SSSSSSSSS.', '..SSSSSSS..', 'SSSS...SSSS', 'SSSS...SSSS',
       'SSSS...SSSS', '..SSSSSSS..', '.SSSSSSSSS.', '.S..SSS..S.', '....SSS....'] };
 
+  // Renk tokenları önbellekte: getComputedStyle her çağrıda stili yeniden hesaplatabiliyor ve sahne karede yüzlerce renk
+  // soruyor (yavaş Android telefonda donmanın ana sebeplerinden biriydi). Renk körü modu değişince temaDegisti() temizler.
+  let renkler = new Map();
   function renk(token) {
-    return getComputedStyle(document.documentElement).getPropertyValue('--px-' + token).trim() || '#f0f';
+    let v = renkler.get(token);
+    if (v === undefined) { v = getComputedStyle(document.documentElement).getPropertyValue('--px-' + token).trim() || '#f0f'; renkler.set(token, v); }
+    return v;
   }
   // Harita -> tuval (1 piksel = 1 birim). Tema değişince önbellek temizlenir.
   let onbellek = new Map();
@@ -968,7 +973,7 @@
     renk, tuval, ciz, kazim, yaz, cevher, svg, epx, ince, tuvalInce, dunya, kazimInce, GOVDE_INCE, KAFES_INCE, KAFES_ON_INCE,
     /** El çizimi ince sürüm kaydı (harita -> 2x harita). */
     inceKaydet(h, v) { INCE.set(h, v); }, YILDIZ, CARPI, KILIT, KIRIK_KAZMA,
-    temaDegisti() { onbellek = new Map(); },
+    temaDegisti() { onbellek = new Map(); renkler = new Map(); },
     /** Statik ikon: harita -> data URL (ölçekli, bulanıklık yok). */
     png(harita, olcek = 4) {
       const t = tuval(harita), c = document.createElement('canvas');

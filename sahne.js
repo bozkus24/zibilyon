@@ -154,9 +154,20 @@ window.ZibilyonSahne = function ({$, S, Ses, az, sayi, G, KAT, PUAN, CEVHER_PUAN
       // çim ucu: dalgalı taban + ince pikselde tırtık; üstünde tek ince piksel genişliğinde 1-3 boy otlar
       const cimY = Array.from({length: DWf}, (_, i) => (YUZEY - 4) * R + Math.round(2 * R * puruz(i / R, 0, 9)) - (hash(i, 5) < .35 ? 1 : 0));
       const yavas = new Float32Array(DW + 1);
-      for (let y = 0; y < Hf; y++) { if ((y & 31) === 31) yield;
+      // Satır önbelleği: puruz() aynı satırda her ince piksel için dört köşe hash'ini yeniden hesaplıyordu. Satırın dikey
+      // karışımı (a..c ve b..e) kafes noktası başına bir kez hesaplanır, piksel yalnız yatay karışımı yapar. Matematiksel
+      // olarak aynı formül (yalnız kayan nokta yuvarlaması farklı): yavaş telefonda üretim yaklaşık iki kat hızlanır.
+      const satirTablo = s => new Float64Array(Math.ceil((DW + 2) / s) + 6);
+      const satirDoldur = (A, s, yy) => {
+        const ya = yy / s, yi = Math.floor(ya), yf = ya - yi, v = yf * yf * (3 - 2 * yf);
+        for (let k = 0; k < A.length; k++) { const a = hash(k - 2, yi), c = hash(k - 2, yi + 1); A[k] = a + (c - a) * v; }
+      };
+      const sp = (A, xx, s) => { const xa = xx / s, xi = Math.floor(xa), xf = xa - xi, u = xf * xf * (3 - 2 * xf), k = xi + 2; return A[k] + (A[k + 1] - A[k]) * u; };
+      const T46 = satirTablo(46), T32 = satirTablo(3.2), T7u = satirTablo(7), T7a = satirTablo(7), T6 = satirTablo(6), T5 = satirTablo(5);
+      for (let y = 0; y < Hf; y++) { if ((y & 15) === 15) yield;   // 16 ince satırda bir: yavaş telefonda tek adım ~40 ms'yi geçmez
         const uy = y / R;
         if (y >= YZ && y % R === 0) for (let u = 0; u <= DW; u++) yavas[u] = .3 * puruz(u, uy, 13) + .2 * puruz(u, uy, 70);
+        if (y >= YZ) { satirDoldur(T46, 46, uy); satirDoldur(T32, 3.2, uy); satirDoldur(T7u, 7, uy - 1); satirDoldur(T7a, 7, uy + 1); satirDoldur(T6, 6, uy); satirDoldur(T5, 5, uy); }
         for (let i = 0; i < DWf; i++) {
         if (y < YZ) {   // gök saydam kalır: ayrı gök katmanı arkadan görünür
           const c0 = cimY[i];
@@ -169,16 +180,16 @@ window.ZibilyonSahne = function ({$, S, Ses, az, sayi, G, KAT, PUAN, CEVHER_PUAN
           }
           continue;
         }
-        const ui = i / R, b = bantXY(ui, uy), ton = TON[b];
-        let n = .5 * puruz(ui, uy, 3.2) + yavas[i >> 1] + .06 * (hash(i, y) - .5);   // ince tane: eşik yakınındaki kenarları pürüzlendirir
+        const ui = i / R, b = bant(Math.max(0, derin(uy) + 190 * (sp(T46, ui, 46) - 0.5))), ton = TON[b];   // = bantXY(ui, uy)
+        let n = .5 * sp(T32, ui, 3.2) + yavas[i >> 1] + .06 * (hash(i, y) - .5);   // ince tane: eşik yakınındaki kenarları pürüzlendirir
         if ((y + tortu[i]) % (13 * R) < 1) n -= .22;                             // tortu çizgisi (bir ince piksel)
         let t = n < .40 ? ton[0] : n < .74 ? ton[1] : ton[2];
         // kabartma: iri pürüzün sol üste bakan yüzleri bir ton aydınlık, sağ alta bakanları bir ton koyu (taşa hacim verir)
-        const egim = puruz(ui + 1, uy + 1, 7) - puruz(ui - 1, uy - 1, 7), rampa = RAMPA[b];
+        const egim = sp(T7a, ui + 1, 7) - sp(T7u, ui - 1, 7), rampa = RAMPA[b];
         if (egim > .13 || egim < -.15) { const k = rampa.indexOf(t); if (k >= 0) t = rampa[Math.max(0, Math.min(2, k + (egim > 0 ? 1 : -1)))]; }
         if (b === 'komur' && (y + damarKay[i]) % (46 * R) < 5 * R) t = hash(i, y) < .05 ? 'komur-3' : n < .55 ? 'siyah' : 'komur-1';   // kalın kömür damarı
-        else if (b === 'demir' && puruz(ui, uy, 6) > .8) t = hash(i, y) < .5 ? 'demir-2' : 'demir-3';                         // pas lekesi
-        else if (b === 'toprak' && derin(uy) < 60 && puruz(ui, uy, 5) > .72) t = 'toprak-1';                                   // nemli üst toprak
+        else if (b === 'demir' && sp(T6, ui, 6) > .8) t = hash(i, y) < .5 ? 'demir-2' : 'demir-3';                         // pas lekesi
+        else if (b === 'toprak' && derin(uy) < 60 && sp(T5, ui, 5) > .72) t = 'toprak-1';                                   // nemli üst toprak
         if (y === YZ && hash(i, 77) < .35) t = 'toprak-3';                                                                       // çimin dibinde ince kök izi
         koy(i, y, t);
       } }
@@ -429,7 +440,7 @@ window.ZibilyonSahne = function ({$, S, Ses, az, sayi, G, KAT, PUAN, CEVHER_PUAN
       yield;
       pirilti.sort((a, b) => a[1] - b[1]);
       const dunya = {}, parilti = {}; yield* dilimle(d, dunya); yield* dilimle(pl, parilti);
-      this.dunya = dunya; this.parilti = parilti; this.pirilti = pirilti; this.isiklar = isiklar; this.isciler = isciler; this.gokYap(); this.cetvelKur(); this.ciz();
+      this.dunya = dunya; this.parilti = parilti; this.pirilti = pirilti; this.isiklar = isiklar; this.karanlikAnahtar = null; this.isciler = isciler; this.gokYap(); this.cetvelKur(); this.ciz();
     }
     // kafes 32 piksel; tabanı derinlik çizgisinde. Yüzeyde 4 piksel aşağıda, kuyunun ağzına oturur (çimin üstünde durmaz);
     // fark ilk 20 m'de yumuşakça kapanır, derinde taban yine çizgidedir.
@@ -575,11 +586,18 @@ window.ZibilyonSahne = function ({$, S, Ses, az, sayi, G, KAT, PUAN, CEVHER_PUAN
      *  taramayla (dither) karışır. Yumuşak degrade yerine piksel sanatına uygun ışık; desen kamerayla kaymaz. */
     isikBasamakla(g, sutun, satir, kar, ox, oy) {
       const id = g.getImageData(0, 0, sutun, satir), a = id.data, adim = kar * 255 / 3;
+      // Saydamlık yalnız 256 değer alabilir: kesir ve iki komşu basamak önceden tabloya yazılır, piksel döngüsü yalnız
+      // karşılaştırır (aynı formül, aynı sonuç; kazı animasyonunda her karede çalıştığı için yavaş telefonda belirgin kazanç).
+      const kes = this.isikKes || (this.isikKes = new Float64Array(256)), alt = this.isikAlt || (this.isikAlt = new Uint8Array(256)), ust = this.isikUst || (this.isikUst = new Uint8Array(256));
+      for (let d = 0; d < 256; d++) {
+        const v = d / adim, k = Math.floor(v);
+        kes[d] = (v - k) * 16; alt[d] = Math.min(255, Math.round(k * adim)); ust[d] = Math.min(255, Math.round((k + 1) * adim));
+      }
       for (let yy = 0; yy < satir; yy++) {
         const by = ((yy - oy) & 3) * 4;
-        for (let xx = 0; xx < sutun; xx++) {
-          const o = (yy * sutun + xx) * 4 + 3, v = a[o] / adim, k = Math.floor(v);
-          a[o] = Math.min(255, Math.round(((v - k) * 16 > BAYER4[by + ((xx - ox) & 3)] ? k + 1 : k) * adim));
+        for (let xx = 0, o = yy * sutun * 4 + 3; xx < sutun; xx++, o += 4) {
+          const d = a[o];
+          a[o] = kes[d] > BAYER4[by + ((xx - ox) & 3)] ? ust[d] : alt[d];
         }
       }
       g.putImageData(id, 0, 0);
@@ -824,7 +842,7 @@ window.ZibilyonSahne = function ({$, S, Ses, az, sayi, G, KAT, PUAN, CEVHER_PUAN
       const ust = giris ? document.querySelector('.acilis-ust') : null, alt = document.querySelector(giris ? '.acilis-alt' : '#oyun');
       const tam = !giris && alt && alt.classList.contains('tam');
       const a = ust ? ust.getBoundingClientRect().bottom : 0, b = !tam && alt && alt.getClientRects().length ? alt.getBoundingClientRect().top : innerHeight;
-      const vv = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--vv-y')) || 0;   // klavye kayması (iOS)
+      const vv = parseFloat(document.documentElement.style.getPropertyValue('--vv-y')) || 0;   // klavye kayması (iOS); satır içi stilden okunur, stil hesaplatmaz
       return [a / this.olcek, Math.max(a, b - vv) / this.olcek];
     }
     ofset() {
@@ -885,11 +903,17 @@ window.ZibilyonSahne = function ({$, S, Ses, az, sayi, G, KAT, PUAN, CEVHER_PUAN
 
       // ── Kafa lambası: derinlikle karanlaşan ortam; lamba çevresinde düşüşlü ışık, kazı yönünde koni.
       //    Karanlık ayrı bir katmanda üretilir: destination-out ana tuvali delerdi.
-      const kar = Math.min(.86, Number(getComputedStyle(document.documentElement).getPropertyValue('--karanlik')) * Math.min(1.7, this.kamera / 2300));
+      if (this.karTaban === undefined) this.karTaban = Number(getComputedStyle(document.documentElement).getPropertyValue('--karanlik')) || .55;   // sabit token: bir kez okunur
+      const kar = Math.min(.86, this.karTaban * Math.min(1.7, this.kamera / 2300));
       const lx = kx + 11, ly = ky + 9, RL = 30, UZ = 74;
       if (kar > .02) {
         const kt = this.karanlik || (this.karanlik = document.createElement('canvas'));
-        if (kt.width !== sutun * R || kt.height !== satir * R) { kt.width = sutun * R; kt.height = satir * R; }
+        // Karanlık yalnız kameraya, lambanın yerine ve derinliğe bağlı: bekleme anında bunlar değişmez, katman yeniden
+        // hesaplanmaz (tam ekran piksel döngüsü yavaş telefonda her karede pahalıydı). Sonuç her durumda aynıdır.
+        const anahtar = [sutun, satir, kar, ox, oy, lx, ly].join();
+        if (kt.width !== sutun * R || kt.height !== satir * R) { kt.width = sutun * R; kt.height = satir * R; this.karanlikAnahtar = null; }
+        if (this.karanlikAnahtar !== anahtar) {
+        this.karanlikAnahtar = anahtar;
         const g = kt.getContext('2d', {willReadFrequently: true});
         g.setTransform(R, 0, 0, R, 0, 0); g.globalCompositeOperation = 'source-over';
         g.clearRect(0, 0, sutun, satir);
@@ -908,6 +932,7 @@ window.ZibilyonSahne = function ({$, S, Ses, az, sayi, G, KAT, PUAN, CEVHER_PUAN
           g.fillStyle = gr; g.beginPath(); g.arc(sx, sy, L.r, 0, 6.283); g.fill();
         }
         this.isikBasamakla(g, sutun * R, satir * R, kar, ox * R, oy * R);
+        }
         x.drawImage(kt, 0, 0, sutun, satir);
         if (isciVar) {   // işçi katmanı da aynı karanlıkla örtülür (yalnız işçi piksellerinde)
           const g = this.icx; g.save(); g.globalCompositeOperation = 'source-atop'; g.imageSmoothingEnabled = false;
