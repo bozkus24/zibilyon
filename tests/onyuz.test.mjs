@@ -18,9 +18,10 @@ test('baş bölüm: başka siteye bağ yok; çerez/rıza, reklam, analitik ve ü
   assert.match(bas, /<meta name="description" content="[^"]{60,}">/);
   for (const og of ['og:title', 'og:description']) assert.ok(bas.includes(`property="${og}"`), og);
   assert.ok(bas.indexOf('dataset.theme') < bas.indexOf('style.css'), 'tema-init stil dosyasından önce');
-  for (const b of ['api.js', 'sprites.js', 'ses.js', 'sahne.js', 'game.js']) assert.ok(html.includes(`<script src="${b}"></script>`), b);
+  for (const b of ['api.js', 'sprites.js', 'ses.js', 'zemin.js', 'sahne.js', 'game.js']) assert.ok(html.includes(`<script src="${b}"></script>`), b);
   // yükleme sırası: sahne.js ve ses.js game.js'ten önce
   assert.ok(html.indexOf('src="ses.js"') < html.indexOf('src="game.js"') && html.indexOf('src="sahne.js"') < html.indexOf('src="game.js"'));
+  assert.ok(html.indexOf('src="zemin.js"') < html.indexOf('src="sahne.js"'), 'zemin.js sahne.js\'ten önce');
 });
 
 test('giriş ekranı: logo, başla tuşu, gün ve bağlantılar', () => {
@@ -48,14 +49,14 @@ test('sıfır harici istek: tüm yüklemeler yerel', () => {
   assert.ok(yukleme.length > 5);
   assert.deepEqual(dis, []);
   // SVG ad alanı (createElementNS) bir tanımlayıcıdır, ağ isteği değildir; yalnız o muaf.
-  for (const f of ['style.css', 'game.js', 'ses.js', 'sahne.js', 'sprites.js', 'api.js']) assert.doesNotMatch(fs.readFileSync(kok + f, 'utf8').replaceAll('http://www.w3.org/2000/svg', ''), /https?:\/\//, f);
+  for (const f of ['style.css', 'game.js', 'ses.js', 'zemin.js', 'sahne.js', 'sprites.js', 'api.js']) assert.doesNotMatch(fs.readFileSync(kok + f, 'utf8').replaceAll('http://www.w3.org/2000/svg', ''), /https?:\/\//, f);
   assert.doesNotMatch(fs.readFileSync(kok + 'style.css', 'utf8'), /@import|fonts\.googleapis/);
 });
 
 test('istemcide cevap yok: oyun dosyaları cevap tablosu içermez, yalnız göreli api/game kullanılır', () => {
   const js = fs.readFileSync(kok + 'game.js', 'utf8');
   assert.ok(js.includes('API.open') && js.includes('API.move'));
-  for (const f of ['game.js', 'ses.js', 'sahne.js', 'sprites.js', 'kazim.js']) {
+  for (const f of ['game.js', 'ses.js', 'zemin.js', 'sahne.js', 'sprites.js', 'kazim.js']) {
     const k = fs.readFileSync(kok + f, 'utf8');
     assert.doesNotMatch(k, /cevaplar\s*[:=]\s*\[/, f);
     if (f !== 'game.js') assert.doesNotMatch(k, /fetch\(|XMLHttpRequest|sendBeacon/, f + ' ağ isteği yapmaz');
@@ -70,7 +71,7 @@ test('paylaşım metni: cevap içermez, katman simgeleri ve derinlik', () => {
   const pencere = {matchMedia: () => ({matches: false}), ZibilyonSprite: {}, addEventListener() {}};
   const ctx = {window: pencere, document: {readyState: 'loading', addEventListener() {}}, matchMedia: pencere.matchMedia, navigator: {}};
   ctx.window.window = ctx.window; vm.createContext(ctx);
-  for (const f of ['ses.js', 'sahne.js']) vm.runInContext(fs.readFileSync(kok + f, 'utf8'), Object.assign(ctx, pencere));
+  for (const f of ['ses.js', 'zemin.js', 'sahne.js']) vm.runInContext(fs.readFileSync(kok + f, 'utf8'), Object.assign(ctx, pencere));
   vm.runInContext(fs.readFileSync(kok + 'game.js', 'utf8').replace("const S = window.ZibilyonSprite", "const S = window.ZibilyonSprite || {}"), Object.assign(ctx, pencere));
   const m = ctx.window.ZibilyonOyun.paylasMetni({no: 42, puan: 425, derinlik: 4250, cevher: 1, karot: ['komur', 'altin', 'elmas', 'demir', 'gumus', null, 'altin'], sorular: [{}, {}, {cevap: {katman: 'elmas', cevher: true}}, {}, {}, {cevap: null}, {}]});
   assert.equal(m, 'Zibilyon #42 ⛏️ 425 puan · -4.250 m\n⬛🟨◆🔩🥈⬜🟨 · 1 zümrüt');   // alan adı belli olunca adres satırı eklenecek
@@ -79,7 +80,7 @@ test('paylaşım metni: cevap içermez, katman simgeleri ve derinlik', () => {
 test('yayın paketi: dist yalnız statik dosyalar; şifreli katalog, yedek, araçlar ve testler girmez', () => {
   execFileSync('python3', ['tools/build_publish.py'], {cwd: kok, stdio: 'ignore'});
   const liste = execFileSync('find', ['dist', '-type', 'f'], {cwd: kok}).toString().trim().split('\n').sort();
-  for (const f of ['dist/index.html', 'dist/style.css', 'dist/game.js', 'dist/ses.js', 'dist/sahne.js', 'dist/sprites.js', 'dist/api.js', 'dist/assets/fonts/OFL-Jersey10.txt']) assert.ok(liste.includes(f), f);
+  for (const f of ['dist/index.html', 'dist/style.css', 'dist/game.js', 'dist/ses.js', 'dist/zemin.js', 'dist/sahne.js', 'dist/sprites.js', 'dist/api.js', 'dist/assets/fonts/OFL-Jersey10.txt']) assert.ok(liste.includes(f), f);
   assert.equal(liste.filter(f => /server|tools|tests|ortak|yedek|\.enc|\.env|netlify|\.py|\.mjs/.test(f)).length, 0, liste.join(' '));
   // reklam döneminden kalan gevşek CSP (Report-Only, "https:" serbest) ve ads.txt yayına girmez; başlıklar netlify.toml'da
   assert.ok(!liste.includes('dist/_headers') && !liste.includes('dist/ads.txt'), liste.join(' '));

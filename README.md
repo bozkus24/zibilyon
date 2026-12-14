@@ -21,6 +21,7 @@ nadirse madenci Kazım o kadar derine iner (Toprak 100 m … Elmas 1.000 m, en �
 | `sprites.js` | Özgün piksel sanatı: ASCII haritalar, çalışma anında `<canvas>`'a çizilir |
 | `kazim.js` | Madenci Kazım'ın çizimi ve kostümleri |
 | `ses.js` | Sesler: Web Audio ile kodda üretilir, ses dosyası yok |
+| `zemin.js` | Yeraltının piksel üretimi (zemin, damarlar); tam dünyayı işçi iş parçacığında üretir |
 | `sahne.js` | Maden kuyusu sahnesi: dünya üretimi, katmanlar, ışık ve iniş çizimi |
 | `game.js` | Oyun akışı ve arayüz. Cevap verisi yok; her hamle `/api/game`'e gider |
 | `assets/fonts/` | Jersey 10 (SIL OFL 1.1), yerel woff2 |

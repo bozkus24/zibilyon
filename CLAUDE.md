@@ -28,7 +28,9 @@ Gizlilik bilgisi `gizlilik.html` sayfasında (menüde kısa not ve bağlantı); 
   (`KOK_YOL = '/'`: dönüş bağı ve yazı tipi yolları mutlak); oyun bir alt yola taşınırsa bu sabit değişir.
   Giriş ekranı: `#giris` (sınıflar `.acilis-*`; `.giris` cevap formudur).
 - `style.css` (tokenlar `:root`; tek tema: gece, açık tema yok), `sprites.js` (ASCII piksel haritaları), `kazim.js` (madenci).
-  İstemci betikleri sırayla yüklenir: `api.js`, `sprites.js`, `kazim.js`, `ses.js`, `sahne.js`, `game.js`.
+  İstemci betikleri sırayla yüklenir: `api.js`, `sprites.js`, `kazim.js`, `ses.js`, `zemin.js`, `sahne.js`, `game.js`.
+  `zemin.js` yeraltının piksel üretimidir (DOM'suz): sayfada kısa açılış dünyasını üretir, tam dünyayı
+  `new Worker('zemin.js')` ile işçi iş parçacığında üretir (yavaş telefonda ilk saniyelerin donmaması için).
   `ses.js` (`window.ZibilyonSes(ayarlar)`: Web Audio sesleri) ve `sahne.js` (`window.ZibilyonSahne({...})`: dünya üretimi
   ve çizimi) oyun durumuna dokunmaz; ihtiyaç duydukları sabit ve yardımcıları `game.js` parametre olarak verir.
   `game.js`: oyun akışı, arayüz, kayıtlar, sonuç ve istatistik.

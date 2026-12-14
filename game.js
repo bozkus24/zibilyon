@@ -802,11 +802,12 @@
         const k = Math.max(0, innerHeight - visualViewport.height - visualViewport.offsetTop), d = document.documentElement;
         d.style.setProperty('--klavye', k + 'px'); d.style.setProperty('--gorunur', visualViewport.height + 'px');
         // iOS: klavye açılınca görünen alan aşağı kayar; sahne ve üst katmanlar da onunla kayar (arkada boşluk kalmaz)
-        d.style.setProperty('--vv-y', (k > 80 ? Math.round(visualViewport.offsetTop) : 0) + 'px');
         // Klavye açıkken panel görünen alana sığar (soru üstte kalır): sıkı düzen, panel başa kaydırılır
         // Android (Chrome): klavye pencerenin kendisini kısaltır, k 0 kalır; açık olduğunu yazma kutusu odaktayken boyun kısalmasından anlarız
+        // iOS 26: görünen alan klavyenin tamamı kadar kayabilir (k yine 0 kalır); kayma o durumda da telafi edilir
         const odak = document.activeElement && document.activeElement.tagName === 'INPUT';
         const acik = k > 80 || (odak && sahne && sahne.enBoy - visualViewport.height > 120);
+        d.style.setProperty('--vv-y', (acik ? Math.max(0, Math.round(visualViewport.offsetTop)) : 0) + 'px');
         d.classList.toggle('klavye-acik', acik); if (acik) $('oyun').scrollTop = 0;
         sahne && sahne.ciz();
       };
