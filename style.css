@@ -45,6 +45,8 @@ html[data-renk="koru"] #oyun.tam>#sonuc-ekran{--px-ui-soluk:#ece4d8}
 /* Gündüz teması kaldırıldı: tek palet (gece). data-theme değeri ne olursa olsun görünüm değişmez. */
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;overflow:hidden;background:#0b0f1e;color:var(--px-ui-metin)}   /* gece göğü: ilk boyamada açık renk yanıp sönmesi yok */
+/* Çift dokunuşla yakınlaştırma yok (hızlı dokunuşlarda ekran büyümesin); iki parmakla yakınlaştırma erişilebilirlik için açık kalır */
+html{touch-action:manipulation}
 /* Oyun sürerken soru metni seçilip kopyalanamasın (cevap kutusu hariç); oyun bitince kilit kalkar */
 html.kilitli body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 html.kilitli input,html.kilitli textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
