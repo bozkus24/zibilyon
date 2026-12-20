@@ -173,7 +173,18 @@
 <dialog id="kostum-modal" class="kostum-modal" aria-labelledby="kostum-baslik">
   <h2 id="kostum-baslik">Kostümler</h2>
   <p class="kostum-alt" id="kostum-alt"></p>
-  <div class="kostum-izgara" id="kostum-izgara"></div>
+  <div class="kostum-kaydir">
+    <div class="kostum-izgara" id="kostum-izgara"></div>
+    <h3 class="kostum-bolum">Destekçi kostümleri</h3>
+    <p class="kostum-alt" id="destekci-alt"></p>
+    <div class="kostum-izgara" id="destekci-izgara"></div>
+    <form class="destekci-form" id="destekci-form" autocomplete="off">
+      <label class="sr" for="destekci-kod">Destekçi kodu</label>
+      <input id="destekci-kod" maxlength="40" placeholder="Destekçi kodun" autocapitalize="characters" spellcheck="false" enterkeyhint="done">
+      <button class="tas" id="destekci-tus" type="submit">Etkinleştir</button>
+    </form>
+    <p class="destekci-mesaj" id="destekci-mesaj" role="status" aria-live="polite"></p>
+  </div>
   <div class="tuslar"><button class="tas" type="button" data-kapat>Kapat</button></div>
 </dialog>
 

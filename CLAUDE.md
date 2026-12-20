@@ -40,6 +40,9 @@ Gizlilik bilgisi `gizlilik.html` sayfasında (menüde kısa not ve bağlantı); 
 - `og.png` sosyal önizleme görseli: alan adı belli olunca `og:image` etiketiyle bağlanacak; o güne kadar hiçbir yerde kullanılmaz.
 - `server/`: `eslestir.mjs` (= `tools/veri/zibilyon_veri/normalize.py`, ortak vektörler `ortak/`),
   `motor.mjs`, `service.mjs`, `crypto.mjs`. İstemci: `api.js`.
+- Destekçi kostümleri (`kazim.js` içinde `destekci: true`): seriyle değil destekçi koduyla açılır, yalnız görünümdür.
+  Kod `server/destekci.mjs` ile durumsuz doğrulanır (imza sunucu anahtarından); kod üretimi `node tools/destekci_kod.mjs <adet>`.
+  Kod listesi repoya girmez.
 - `tools/geri_bildirim.mjs`: oyuncu puanları, notları ve soru fikirlerini okur (yalnız okuma). Canlı için `.env`'de
   `NETLIFY_SITE_ID` + `NETLIFY_AUTH_TOKEN`; yerelde `--onizleme PORT` (önizlemenin `/__depo` ucu, yayına girmez).
 - `tools/veri/`: veri hattı. Ayrıntılar `tools/veri/README.md` dosyasında. Yeni gün tek komut:

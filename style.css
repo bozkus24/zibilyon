@@ -448,7 +448,17 @@ html .menu-izgara img{filter:invert(1)}
 /* Kostümler: kart ızgarası; kazanılmamış kostüm koyu siluet */
 .kostum-modal{width:min(760px,calc(100% - 24px))}
 .kostum-alt{margin:0 0 12px;color:var(--px-ui-soluk);font-size:var(--y1)}
-.kostum-izgara{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;max-height:min(62vh,560px);overflow-y:auto}
+.kostum-kaydir{max-height:min(62vh,560px);overflow-y:auto;overscroll-behavior:contain}   /* seri ve destekçi kostümleri tek kaydırma alanında */
+.kostum-izgara{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.kostum-bolum{font:400 var(--y2)/1.2 var(--font-piksel);margin:22px 0 4px;color:var(--px-ui-vurgu-metin)}
+.destekci-form{display:flex;gap:8px;margin-top:12px}
+.destekci-form[hidden]{display:none}
+.destekci-form input{flex:1;min-width:0;font:400 var(--y1)/1 var(--font-piksel);letter-spacing:1px;padding:10px 12px 8px;color:var(--px-ui-metin);
+  background:var(--px-ui-zemin);border:2px solid var(--px-ui-cizgi);border-radius:0;caret-color:var(--px-altin-3);text-transform:uppercase}
+.destekci-form input::placeholder{color:var(--px-ui-soluk);opacity:.8;text-transform:none}
+.destekci-form input:focus{border-color:var(--px-ui-vurgu);outline:none}
+.destekci-form input.salla{animation:salla .3s steps(6)}
+.destekci-mesaj{min-height:1.3em;margin:8px 0 0;color:var(--px-ui-soluk);font-size:var(--y1)}
 .kostum-kart{display:flex;flex-direction:column;align-items:center;gap:8px;padding:16px 10px 14px;background:var(--px-ui-zemin);border:2px solid var(--px-ui-cizgi);
   color:var(--px-ui-metin);cursor:pointer;font:inherit}
 .kostum-kart:hover:not(:disabled){border-color:var(--px-ui-soluk)}

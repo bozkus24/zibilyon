@@ -4,6 +4,7 @@
 import {randomUUID} from 'node:crypto';
 import {seal, unseal} from './crypto.mjs';
 import {play, SORU_SAYISI, SORU_BASI_DENEME} from './motor.mjs';
+import {kodDogrula} from './destekci.mjs';
 
 export const LIMIT = SORU_SAYISI * SORU_BASI_DENEME; // 84: oturum başına en çok hamle
 // Aynı kaynaktan gelen istekler her zaman geçer. Oyun başka bir alan adının arkasında (proxy) sunulursa
@@ -28,6 +29,12 @@ export function createService({data, key, clock = () => new Date()}) {
       const date = body.date || dateKey(clock());
       ensure(validDate(date)); ensure(date >= data.baslangic && date <= dateKey(clock()), 'PUZZLE_UNAVAILABLE');
       return {istatistikTarih: date};
+    }
+    if (body.action === 'destekci') {   // destekçi kodu -> cihazda saklanan mühürlü belge (kostümleri açar)
+      ensure(body.game === 'zibilyon', 'INVALID_GAME');
+      const id = kodDogrula(key, body.kod);
+      ensure(id, 'KOD_GECERSIZ');
+      return {destekci: seal({v: 1, id}, key, 'destekci')};
     }
     if (body.action === 'geri_bildirim') {   // biten oyundan kimliksiz puan (1-5) ya da soru fikri; yazma httpHandler'da
       const ses = unseal(body.token, key); validateSession(ses);
@@ -97,7 +104,7 @@ export async function httpHandler(request, service, istatistik = null) {
     if (r.kayit && istatistik) try { r.istatistik = await istatistik.kaydet(r.kayit); } catch (e) { depoHata('kayıt', e); }
     return out(r);
   } catch (e) {
-    const known = ['INVALID_REQUEST', 'INVALID_SESSION', 'INVALID_MOVE', 'INVALID_GAME', 'PUZZLE_UNAVAILABLE', 'GAME_FINISHED'];
+    const known = ['INVALID_REQUEST', 'INVALID_SESSION', 'INVALID_MOVE', 'INVALID_GAME', 'PUZZLE_UNAVAILABLE', 'GAME_FINISHED', 'KOD_GECERSIZ'];
     return out({error: known.includes(e.message) ? e.message : 'SERVICE_UNAVAILABLE'}, known.includes(e.message) ? 400 : 503);
   }
 }
