@@ -341,6 +341,21 @@ dialog h2{font:400 var(--y2)/1.2 var(--font-piksel);margin:0 0 10px}
 .katman-tablo canvas{width:24px;height:24px;vertical-align:middle}
 .katman-tablo td.kez{font:400 var(--y1)/1 var(--font-piksel);text-align:right;color:var(--px-ui-metin);white-space:nowrap}
 /* İstatistik penceresi: 3×2 ızgara, değer üstte etiket altta */
+.defter-modal{max-width:min(600px,calc(100vw - 32px))}
+.defter-bolum{margin:0 0 18px}
+.defter-bolum h3{margin:0 0 8px;font:400 var(--y1)/1 var(--font-piksel);letter-spacing:3px;color:var(--px-ui-vurgu-metin)}
+.defter-not{margin:6px 0 0;font-size:var(--y1);line-height:1.25;color:var(--px-ui-soluk)}
+.defter-bos{margin:0 0 14px;padding:10px 12px;border:2px dashed var(--px-ui-cizgi);font-size:var(--y1);color:var(--px-ui-metin)}
+.defter-satir{display:flex;width:100%;align-items:center;justify-content:space-between;gap:10px;margin-top:8px;padding:10px 12px;cursor:pointer;text-align:left;
+  font:400 var(--y1)/1.1 var(--font-piksel);color:var(--px-ui-metin);background:var(--px-ui-zemin);border:2px solid var(--px-ui-cizgi)}
+.defter-satir:hover{border-color:var(--px-ui-soluk)}
+.defter-sayi{color:var(--px-ui-vurgu-metin);white-space:nowrap}
+.defter-kostumler{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px}
+.defter-kostum{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 4px;border:2px solid var(--px-ui-cizgi);background:var(--px-ui-zemin);text-align:center}
+.defter-kostum-resim{width:32px;height:52px;image-rendering:pixelated}
+.defter-kostum-ad{font:400 var(--y1)/1.05 var(--font-piksel)}
+.defter-kostum small{font:400 var(--y1)/1 var(--font-piksel);color:var(--px-zumrut-3)}
+.defter-kostum.kilitli small{color:var(--px-ui-soluk)}
 .istat-izgara{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:6px 0 14px}
 .istat-izgara div{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 4px;border:2px solid var(--px-ui-cizgi);background:var(--px-ui-zemin);min-width:0}
 .istat-izgara b{font:400 var(--y2)/1 var(--font-piksel);color:var(--px-ui-metin);white-space:nowrap}

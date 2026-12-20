@@ -681,17 +681,64 @@
     }
   }
 
-  // ── İstatistik penceresi ──
+  const girisiKapat = () => { $('giris').hidden = true; $('giris').classList.remove('kapaniyor'); document.documentElement.classList.remove('giris-acik'); sahne.giris = false; sahne.ciz(); };
+
+  // ── Kazı defteri (istatistik penceresi): yalnız bu tarayıcıdaki kayıtlardan; hesap yok, hiçbir yere gönderilmez ──
+  /** Arşivden bitirilen kazı sayısı (zibilyon.arsiv.* kayıtları). */
+  function arsivBiten() {
+    let n = 0;
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && k.startsWith('zibilyon.arsiv.')) { const r = kayitOku('archive', k.slice(15)); if (r && r.bitti) n++; }
+      }
+    } catch { /* depolama yoksa 0 */ }
+    return n;
+  }
   function istatistikDoldur() {
-    const s = istatistik();
-    // 3×2 ızgara: değer üstte, etiket altta (dar ekranda yan yana dizi taşıyordu)
-    $('istat-modal-icerik').innerHTML = [['Oynanan', s.oynanan], ['Seri', s.seri], ['En iyi seri', s.enIyi], ['En derin', sayi(s.enDerin) + ' m'], ['Zümrüt', s.cevher], ['Elmas', s.katman.elmas]]
-      .map(([a, b]) => '<div><b>' + G.escape(b) + '</b><small>' + a.toLocaleUpperCase('tr-TR') + '</small></div>').join('');
-    const t = $('istat-katman'); t.replaceChildren();
+    const s = istatistik(), kutu = $('istat-modal-icerik');
+    // Şu anki seri: son günlük kazı bugün ya da dün değilse seri bozulmuştur (kayıtta eski değer durur)
+    const seri = s.sonTarih && gunFarki(s.sonTarih, bugun()) <= 1 ? s.seri : 0;
+    const bolum = (baslik, ...ic) => { const b = ogeYap('section', 'defter-bolum'); b.append(ogeYap('h3', '', baslik), ...ic); return b; };
+    const izgara = ogeYap('div', 'istat-izgara');   // 3×2: değer üstte, etiket altta
+    izgara.innerHTML = [['Şu anki seri', seri], ['En iyi seri', s.enIyi], ['Günlük kazı', s.oynanan],
+      ['En derin kazı', sayi(s.enDerin) + ' m'], ['Ortalama', sayi(s.oynanan ? Math.round(s.toplam / s.oynanan) : 0) + ' m'], ['Zümrüt', s.cevher]]
+      .map(([a, b]) => '<div><b>' + G.escape(b) + '</b><small>' + G.escape(a.toLocaleUpperCase('tr-TR')) + '</small></div>').join('');
+    const parca = [bolum('BU CİHAZDA', izgara,
+      ogeYap('p', 'defter-not', 'Seri, art arda oynanan günlük kazıları sayar. Yeni gün Türkiye saatiyle gece yarısı başlar; arşiv kazıları seriyi uzatmaz.'))];
+    // Tamamlanan kazılar: arşiv ekranına götüren satır
+    const ars = arsivBiten(), satir = ogeYap('button', 'defter-satir');
+    satir.type = 'button';
+    satir.append(ogeYap('span', '', 'Günlük ve arşiv kazıların'), ogeYap('span', 'defter-sayi', s.oynanan + ' günlük · ' + ars + ' arşiv →'));
+    satir.addEventListener('click', () => { $('istat-modal').close(); $('menu-modal').close(); girisiKapat(); arsiv(); });
+    parca.push(bolum('TAMAMLANAN KAZILAR', satir));
+    // Bulunan cevherler: katman başına kaç kez
+    const t = ogeYap('table', 'katman-tablo');
     for (const [k, ad, n] of [...Object.keys(KAT).map(k => [k, KAT[k], s.katman[k]]), ['zumrut', 'Zümrüt', s.cevher]]) {
       const tr = document.createElement('tr'), a = document.createElement('td'), b = document.createElement('td'), c = document.createElement('td');
       a.append(cevherTuval(k, 1.5)); b.innerHTML = '<b>' + ad + '</b>'; c.className = 'kez'; c.textContent = (n || 0) + ' kez'; tr.append(a, b, c); t.append(tr);
     }
+    parca.push(bolum('BULDUĞUN CEVHERLER', t));
+    // Kazanılan kostümler: seri kostümleri (kilitliler eşiğiyle), açılmışsa destekçi kostümleri
+    if (KZ) {
+      const iz = ogeYap('div', 'defter-kostumler');
+      for (const id of KZ.SIRA) {
+        const k = KZ.KOSTUMLER[id], acik = kostumAcik(id);
+        if (k.destekci && !acik) continue;
+        const kart = ogeYap('div', 'defter-kostum' + (acik ? '' : ' kilitli')), c = KZ.kare(id, 'bekle', 0, !acik);
+        c.className = 'defter-kostum-resim';
+        if (acik && k.parilti) c.style.filter = `drop-shadow(0 0 4px ${k.parilti})`;
+        kart.append(c, ogeYap('span', 'defter-kostum-ad', k.ad), ogeYap('small', '', acik ? (k.destekci ? 'Destekçi' : 'Kazanıldı') : k.seri + ' günlük seri'));
+        iz.append(kart);
+      }
+      const git = ogeYap('button', 'defter-satir', '');
+      git.type = 'button'; git.append(ogeYap('span', '', 'Kostümlerini giy'), ogeYap('span', 'defter-sayi', 'Kostümler →'));
+      git.addEventListener('click', () => { $('istat-modal').close(); kostumDoldur(); $('kostum-modal').showModal(); });
+      parca.push(bolum('KAZANILAN KOSTÜMLER', iz, git));
+    }
+    parca.push(ogeYap('p', 'defter-not', 'Defterin yalnız bu tarayıcıda durur. Hesap yok; başka cihaza ya da tarayıcıya taşınmaz, tarayıcı verilerini silersen defter de silinir.'));
+    if (!s.oynanan) parca.unshift(ogeYap('p', 'defter-bos', 'Defterin ilk günlük kazınla başlar.'));
+    kutu.replaceChildren(...parca);
   }
 
   // ── Kostümler: seri kostümleri en iyi seriyle, destekçi kostümleri destekçi koduyla açılır (yalnız görünüm).
@@ -836,7 +883,6 @@
     }
     addEventListener('pageshow', e => { if (e.persisted && oturum) ciz(); });
     // "Nasıl oynanır" kendiliğinden açılmaz (kullanıcı kararı); menüden açılır.
-    const girisiKapat = () => { $('giris').hidden = true; $('giris').classList.remove('kapaniyor'); document.documentElement.classList.remove('giris-acik'); sahne.giris = false; sahne.ciz(); };
     $('giris-basla').addEventListener('click', async () => {
       Ses.uyandir(); Ses.dugme();
       $('giris-basla').disabled = true; $('giris').classList.add('kapaniyor');

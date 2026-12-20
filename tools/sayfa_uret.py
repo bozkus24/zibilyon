@@ -205,10 +205,9 @@ UYGULAMA = '''<canvas class="sahne piksel" id="sahne" role="img" aria-label="Mad
   <div class="tuslar"><button class="tas" type="button" data-kapat>Kapat</button></div>
 </dialog>
 
-<dialog id="istat-modal" aria-labelledby="istat-baslik">
-  <h2 id="istat-baslik">İstatistikler</h2>
-  <div class="istat-izgara" id="istat-modal-icerik"></div>
-  <table class="katman-tablo" id="istat-katman"></table>
+<dialog id="istat-modal" class="defter-modal" aria-labelledby="istat-baslik">
+  <h2 id="istat-baslik">Kazı Defterin</h2>
+  <div id="istat-modal-icerik"></div>
   <div class="tuslar"><button class="tas vurgu" type="button" data-kapat>Kapat</button></div>
 </dialog>
 
