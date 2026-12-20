@@ -189,3 +189,19 @@ test('sunucu anahtarı: boşluk, tırnak ve önek temizlenir; geçersiz anahtar 
   for (const v of [hex, ' ' + hex + '\n', '"' + hex + '"', "'" + hex + "'", 'TRPUZZLE_SERVER_KEY=' + hex]) assert.equal(serverKey(v).toString('hex'), hex);
   for (const v of [undefined, '', 'abc', 'g'.repeat(64), hex + 'a']) assert.throws(() => serverKey(v), /SERVER_NOT_CONFIGURED/);
 });
+
+test('destekçi kodu: geçerli kod mühürlü belgeye çevrilir; yanlış, oynanmış ve başka anahtarlı kod reddedilir', async () => {
+  const {kodUret, kodDogrula} = await import('../server/destekci.mjs');
+  const kod = kodUret(key);
+  assert.match(kod, /^ZIB-[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}$/);
+  assert.equal(kodDogrula(key, kod.toLowerCase().replace(/-/g, ' ')), kod.slice(4, 8));   // küçük harf ve boşluk yok sayılır
+  const r = svc({action: 'destekci', game: 'zibilyon', kod});
+  assert.deepEqual(unseal(r.destekci, key, 'destekci'), {v: 1, id: kod.slice(4, 8)});
+  assert.throws(() => unseal(r.destekci, key), /INVALID_SESSION/);   // oturum jetonu yerine geçmez
+  const son = kod.at(-1) === 'A' ? 'B' : 'A';
+  for (const kotu of [kod.slice(0, -1) + son, kodUret(randomBytes(32)), 'ZIB-AAAA', '', 'x'.repeat(41), 42, undefined])
+    assert.throws(() => svc({action: 'destekci', game: 'zibilyon', kod: kotu}), /KOD_GECERSIZ/, String(kotu));
+  const y = await httpHandler(new Request('https://x.test/api/game', {method: 'POST', headers: {'content-type': 'application/json'},
+    body: JSON.stringify({action: 'destekci', game: 'zibilyon', kod: 'ZIB-AAAA-AAAA-AAAA'})}), svc);
+  assert.equal(y.status, 400); assert.deepEqual(await y.json(), {error: 'KOD_GECERSIZ'});
+});

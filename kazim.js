@@ -5,7 +5,7 @@
  *
  * KOSTÜMLER (seriyle kazanılır): her kostüm Kazım'ın palet renklerini değiştirir — anahtarlar sprites.js PALET'indeki
  * token adlarıdır (baret, tulum, ten …); yalnız Kazım'da değişir, dünya etkilenmez. `seri`: kazanmak için gereken
- * en iyi seri (gün). İsteğe bağlı `ek`: [[x, y, harita]] (16x24 koordinatında, EPX ile ince çizilip bindirilir).
+ * en iyi seri (gün); `destekci: true` olanlar seriyle değil destekçi koduyla açılır. İsteğe bağlı `ek`: [[x, y, harita]] (16x24 koordinatında, EPX ile ince çizilip bindirilir).
  */
 (function (root) {
   'use strict';
@@ -19,7 +19,11 @@
     // Özel kostümler: parlak, metalik tonlar + çevresinde ışıma (parilti) + yanıp sönen yıldız parıltıları (isilti)
     gumus: {ad: 'Gümüş Damar', seri: 60, parilti: '#cfe3ff', isilti: '#eaf3ff', renk: {baret: '#f7faff', 'baret-2': '#a3afc0', tulum: '#b4c0d0', 'tulum-2': '#6f7c90', 'tulum-3': '#ecf2fa', 'altin-3': '#ffffff', 'altin-2': '#c9d3e0', 'kaya-3': '#ffffff', 'kaya-2': '#b4c0d0'}},
     altin: {ad: 'Altın Kazmacı', seri: 100, parilti: '#ffcc33', isilti: '#fff3b0', renk: {baret: '#ffe680', 'baret-2': '#d49a0c', tulum: '#e3ac24', 'tulum-2': '#a06b08', 'tulum-3': '#ffdc6a', 'altin-3': '#fff6c8', 'kaya-3': '#fff0a0', 'kaya-2': '#e3ac24'}},
-    zumrut: {ad: 'Zümrüt Efsanesi', seri: 150, parilti: '#3dffa0', isilti: '#d6ffe9', renk: {baret: '#62f5a6', 'baret-2': '#14a35a', tulum: '#22b468', 'tulum-2': '#0b6a3a', 'tulum-3': '#86f7bd', fener: '#e2fff0', 'altin-3': '#d6ffe9', 'kaya-3': '#a6ffd0', 'kaya-2': '#22b468'}}
+    zumrut: {ad: 'Zümrüt Efsanesi', seri: 150, parilti: '#3dffa0', isilti: '#d6ffe9', renk: {baret: '#62f5a6', 'baret-2': '#14a35a', tulum: '#22b468', 'tulum-2': '#0b6a3a', 'tulum-3': '#86f7bd', fener: '#e2fff0', 'altin-3': '#d6ffe9', 'kaya-3': '#a6ffd0', 'kaya-2': '#22b468'}},
+    // Destekçi kostümleri (seriyle değil, destekçi koduyla açılır; yalnız görünüm, oyuna etkisi yok)
+    ametist: {ad: 'Ametist Kaşifi', destekci: true, parilti: '#c08bff', isilti: '#f1e4ff', renk: {baret: '#b98cff', 'baret-2': '#6b3fb8', tulum: '#4a2d7a', 'tulum-2': '#2c1a4d', 'tulum-3': '#7a52b8', 'altin-3': '#f1e4ff', 'altin-2': '#b98cff', 'kaya-3': '#e2ccff', 'kaya-2': '#8a5fd0'}},
+    lav: {ad: 'Lav Dökümcüsü', destekci: true, parilti: '#ff6a2a', isilti: '#ffd2a8', renk: {baret: '#3a2c2c', 'baret-2': '#1e1616', tulum: '#5a2a1c', 'tulum-2': '#341610', 'tulum-3': '#a8442a', fener: '#ffb36b', 'altin-3': '#ffe0b0', 'altin-2': '#ff8a3a', 'kaya-3': '#ffb36b', 'kaya-2': '#e0561e'}},
+    fosil: {ad: 'Fosil Avcısı', destekci: true, renk: {baret: '#e8dcc0', 'baret-2': '#a8996f', tulum: '#8a7a52', 'tulum-2': '#5c5034', 'tulum-3': '#b3a27a'}}
   };
   const SIRA = Object.keys(KOSTUMLER);
   const GEN = 32, YUK = 52, UST = 2;   // ince poz karesi; zıplamada 2 ince piksel yukarı taşabilir diye üstte pay

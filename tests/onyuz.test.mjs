@@ -145,13 +145,13 @@ test('bilgi sayfaları: hakkında ve gizlilik; menüden bağlı, tek dosya, gör
     assert.equal(yukleme.filter(u => /^\/|^[a-z]+:/i.test(u) && !u.startsWith('mailto:')).length, 0, ad + ' ' + yukleme.join(' '));
   }
   const g = fs.readFileSync(kok + 'gizlilik.html', 'utf8');
-  for (const k of [/Son güncelleme: \d{1,2} \S+ \d{4}/, /localStorage/, /rastgele bir oyun kimliği/, /IP adresini saklamaz/, /Netlify/]) assert.match(g, k);
+  for (const k of [/Son güncelleme: \d{1,2} \S+ \d{4}/, /localStorage/, /Destekçi belgesi/, /rastgele bir oyun kimliği/, /IP adresini saklamaz/, /Netlify/]) assert.match(g, k);
   // oyunun gerçekte kullandığı yerel depo anahtarlarının hepsi gizlilik sayfasında anlatılan gruplardan biri
   const js = fs.readFileSync(kok + 'game.js', 'utf8');
   const onek = js.match(/const anahtar = \(mod, t\) => 'zibilyon\.' \+ \(mod === 'daily' \? '([a-z]+)\.' : '([a-z]+)\.'\)/);
   assert.ok(onek, 'oyun kaydı anahtarı biçimi değişti: gizlilik sayfasını ve bu testi güncelle');
   const anahtarlar = new Set([...js.matchAll(/'zibilyon\.([a-z]+)/g)].map(m => m[1]).concat(onek.slice(1)));
-  assert.deepEqual([...anahtarlar].sort(), ['arsiv', 'ayarlar', 'gun', 'istatistik']);
+  assert.deepEqual([...anahtarlar].sort(), ['arsiv', 'ayarlar', 'destekci', 'gun', 'istatistik']);
   const h = fs.readFileSync(kok + 'hakkinda.html', 'utf8');
   // puan tablosu sunucunun puanlarıyla aynı
   for (const [kat, p] of [['Kömür', 10], ['Demir', 15], ['Gümüş', 30], ['Altın', 60], ['Elmas', 85], ['Zümrüt', 100]])

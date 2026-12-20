@@ -45,6 +45,19 @@
         const v = await y.json(); return !!(y.ok && v.tamam);
       } catch { return false; }
     },
+    /** Destekçi kodunu doğrular: başarıda cihazda saklanacak mühürlü belge (dize) döner, aksi halde açıklamalı hata atar. */
+    async destekci(kod) {
+      const kontrol = new AbortController(), zaman = setTimeout(() => kontrol.abort(), 10000);
+      let y, v;
+      try {
+        y = await fetch('api/game', {method: 'POST', headers: {'Content-Type': 'application/json'}, cache: 'no-store', signal: kontrol.signal,
+          body: JSON.stringify({action: 'destekci', game: 'zibilyon', kod})});
+        v = await y.json();
+      } catch { throw new Error('Bağlantı kurulamadı. Biraz sonra yeniden dene.'); } finally { clearTimeout(zaman); }
+      if (y.status === 429) throw new Error('Çok hızlı denedin. Birkaç saniye bekleyip yeniden dene.');
+      if (y.ok && typeof v.destekci === 'string') return v.destekci;
+      throw new Error(v && v.error === 'KOD_GECERSIZ' ? 'Bu kod geçerli değil. Yazımını kontrol et.' : 'Sunucu şu an yanıt vermiyor. Biraz sonra yeniden dene.');
+    },
     /** Hamle gönderir; başarılıysa oturum nesnesinin token ve view alanlarını günceller. */
     async move(oturum, hamle) {
       if (bekleyen.has(oturum)) throw new Error('Önceki cevabın kontrol ediliyor.');
